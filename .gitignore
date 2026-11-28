@@ -1,0 +1,4 @@
+/.lake
+/docs/*.pdf
+__pycache__/
+.claude/settings.local.json
