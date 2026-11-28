@@ -1,0 +1,433 @@
+\documentclass[11pt,a4paper]{amsart}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-noshorthands,es-nodecimaldot,es-tabla]{babel}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{mathtools}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xcolor}
+\usepackage{listings}
+
+\lstdefinelanguage{lean}{
+  morekeywords={theorem,def,lemma,by,fun,let,have,show,exact,import,namespace,end,
+    if,then,else,termination_by,decreasing_by},
+  sensitive=true,
+  morecomment=[l]{--},
+  morecomment=[s]{/-}{-/},
+}
+\lstset{
+  language=lean,
+  basicstyle=\ttfamily\small,
+  keywordstyle=\bfseries,
+  commentstyle=\itshape\color{gray},
+  columns=fullflexible,
+  breaklines=true,
+  extendedchars=true,
+  inputencoding=utf8,
+  literate={ℕ}{{$\mathbb{N}$}}1 {ℝ}{{$\mathbb{R}$}}1 {∀}{{$\forall$}}1 {∃}{{$\exists$}}1
+           {≥}{{$\geq$}}1 {≤}{{$\leq$}}1 {∧}{{$\wedge$}}1 {→}{{$\to$}}1 {ε}{{$\varepsilon$}}1
+           {↔}{{$\leftrightarrow$}}1 {∈}{{$\in$}}1 {×}{{$\times$}}1,
+}
+
+\newtheorem{theorem}{Teorema}[section]
+\newtheorem{proposition}[theorem]{Proposición}
+\newtheorem{lemma}[theorem]{Lema}
+\newtheorem{corollary}[theorem]{Corolario}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definición}
+\newtheorem{question}[theorem]{Pregunta}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Observación}
+
+\newcommand{\SC}{\mathrm{SC}}
+\newcommand{\abs}[1]{\left\lvert #1 \right\rvert}
+\DeclareMathOperator{\wt}{wt}
+
+\title[El número de valores de $C(\alpha)$ es subexponencial]{El número de valores
+de $C(\alpha)$ en pliegues planos de un vértice crece de forma superpolinomial
+y subexponencial}
+
+\date{28 de noviembre de 2026}
+
+\begin{document}
+
+\begin{abstract}
+Para un vértice plano plegable de grado $2n$ con ángulos
+$\alpha=(\alpha_0,\dots,\alpha_{2n-1})$, sea $C(\alpha)$ el número de asignaciones
+de montañas y valles válidas, y sea $\SC(n)$ el conjunto de valores que toma
+$C(\alpha)$. El Open Problem~5.1 del libro \emph{Origametry} de T.~C.~Hull pregunta
+por el comportamiento asintótico de $\abs{\SC(n)}$, sucesión que, según el libro,
+\emph{parece} crecer exponencialmente. Demostramos que no es así: $\abs{\SC(n)}$
+crece más rápido que cualquier polinomio y más despacio que cualquier exponencial
+$(1+\varepsilon)^n$. Más precisamente, $\abs{\SC(n)}\le(2n+3)^{3\lfloor\sqrt n\rfloor+4}$ y
+$\abs{\SC(n)}$ está acotada inferiormente por el número de particiones de $n-1$ en
+partes de la forma $(p-1)/2$ con $p$ primo impar. La clave es reinterpretar la
+recurrencia de Hull para $\SC(n)$ como la imagen de un conjunto de particiones
+bicoloreadas por un producto de coeficientes binomiales. Ambas cotas, y el
+teorema resultante, están verificados formalmente en Lean~4 con Mathlib.
+\end{abstract}
+
+\maketitle
+
+\section{Introducción}
+
+Sea $G$ un vértice plano plegable de grado $2n$, con rectas de pliegue
+$l_0,\dots,l_{2n-1}$ y ángulos consecutivos $\alpha_0,\dots,\alpha_{2n-1}$. Una
+\emph{asignación de montañas y valles} (MV) es una función
+$\mu\colon\{l_i\}\to\{\pm1\}$; es \emph{válida} si $G$ se pliega plano con esa
+asignación sin que el papel se atraviese a sí mismo. Denotamos por
+$C(\alpha_0,\dots,\alpha_{2n-1})$ el número de asignaciones MV válidas de $G$
+(contando como distintas las asignaciones simétricas). Hull probó las cotas
+óptimas~\cite{Hull2003,HullBook} (véase también el panorama~\cite{Hull2013})
+\[
+  2^n \le C(\alpha_0,\dots,\alpha_{2n-1}) \le 2\binom{2n}{n-1}.
+\]
+
+\begin{definition}[{\cite[\S5.5]{HullBook}}]
+Para $n\ge1$, $\SC(n)$ es el conjunto de todos los valores de
+$C(\alpha_0,\dots,\alpha_{2n-1})$ cuando $\alpha$ recorre los vértices planos
+plegables de grado $2n$.
+\end{definition}
+
+Por ejemplo, $\SC(2)=\{4,6,8\}$ y $\SC(3)=\{8,12,16,18,20,24,30\}$. La sucesión
+$\abs{\SC(n)}$ comienza
+\begin{equation}\label{eq:seq}
+  1,\ 3,\ 7,\ 13,\ 24,\ 39,\ 62,\ 97,\ 147,\ 215,\ 312,\ 440,\ 617,\ 851,\ 1161,\ \dots
+\end{equation}
+y el libro~\cite[p.~96]{HullBook} señala que no se le conoce un patrón y que su
+crecimiento parece exponencial. El problema abierto correspondiente es:
+
+\begin{question}[{Open Problem 5.1 de~\cite{HullBook}}]
+¿Cuál es la naturaleza asintótica de la sucesión $\abs{\SC(n)}$?
+\end{question}
+
+El libro menciona un primer intento de cotas en~\cite{ChangHull2011}. No hemos
+podido consultar ese trabajo, por lo que no afirmamos que los resultados
+siguientes sean nuevos respecto de él; sí lo son respecto de lo que expone el
+libro, que en 2020 seguía presentando el crecimiento como aparentemente
+exponencial.
+
+\subsection*{Resultado principal}
+
+\begin{theorem}\label{thm:main}
+\begin{enumerate}[label=\textup{(\alph*)}]
+\item \textup{(Superpolinomial.)} Para todo $d\in\mathbb{N}$ existe $N$ tal que
+  $n^d\le\abs{\SC(n)}$ para todo $n\ge N$.
+\item \textup{(Subexponencial.)} Para todo $\varepsilon>0$ existe $N$ tal que
+  $\abs{\SC(n)}\le(1+\varepsilon)^n$ para todo $n\ge N$. De hecho,
+  $\abs{\SC(n)}\le(2n+3)^{3\lfloor\sqrt n\rfloor+4}$ para todo $n$, de modo que
+  $\log\abs{\SC(n)}=O(\sqrt n\,\log n)$.
+\end{enumerate}
+\end{theorem}
+
+Ambas partes están formalizadas en Lean~4 (teorema \texttt{SCGrowth.SC\_growth};
+véase la Sección~\ref{sec:lean}). En la Observación~\ref{rem:fine} explicamos cómo
+las mismas ideas dan $\log\abs{\SC(n)}=O(\sqrt n)$ y una cota inferior de orden
+$\exp\bigl(c\sqrt{n/\log n}\bigr)$.
+
+\section{La recurrencia de Hull como conjunto de productos}
+
+Nuestro punto de partida es la descripción recursiva de $\SC(n)$ que da el libro.
+Para un entero $k$ y un conjunto $S\subseteq\mathbb{N}$ escribimos
+$k\cdot S=\{ks : s\in S\}$.
+
+\begin{theorem}[{Hull~\cite[Thm.~5.30]{HullBook}}]\label{thm:hull}
+$\SC(1)=\{2\}$ y, para $n\ge2$,
+\[
+  \SC(n)=\Biggl(\,\bigcup_{k=1}^{n-1}\Bigl(\tbinom{2n-2k}{n-k}\cdot\SC(k)\ \cup\
+  \tbinom{2n-2k+1}{n-k}\cdot\SC(k)\Bigr)\Biggr)\cup\Bigl\{2\tbinom{2n}{n-1}\Bigr\}.
+\]
+\end{theorem}
+
+El Teorema~\ref{thm:hull} proviene de la recurrencia de Hull para $C(\alpha)$ en
+bloques de ángulos iguales que son mínimos locales~\cite[Thm.~5.28]{HullBook}; su
+prueba se deja allí como ejercicio (Diversion~5.5). \textbf{En todo lo que sigue,
+y en la formalización, tomamos el Teorema~\ref{thm:hull} como definición de
+$\SC(n)$.}
+
+\begin{definition}
+Para $m\ge1$ y un color $c\in\{\mathsf a,\mathsf b\}$ definimos el \emph{factor}
+\[
+  f_{\mathsf a}(m)=\binom{2m}{m},\qquad f_{\mathsf b}(m)=\binom{2m+1}{m},
+\]
+y para $j\ge1$ el \emph{término superior} $t_j=2\binom{2j}{j-1}$ (así $t_1=2$). Una
+\emph{partición bicoloreada} es un multiconjunto finito $s$ de pares $(c,m)$ con
+$c\in\{\mathsf a,\mathsf b\}$ y $m\ge1$; su peso es $\wt(s)=\sum_{(c,m)\in s}m$ y su
+producto es $F(s)=\prod_{(c,m)\in s}f_c(m)$.
+\end{definition}
+
+\begin{lemma}[Estructura]\label{lem:structure}
+Para todo $n\ge1$,
+\[
+  \SC(n)=\bigl\{\,t_j\cdot F(s)\ :\ j\ge1,\ s \text{ partición bicoloreada},\
+  j+\wt(s)=n\,\bigr\}.
+\]
+\end{lemma}
+
+\begin{proof}
+Inducción fuerte en $n$. Si $x\in\SC(n)$, por el Teorema~\ref{thm:hull} o bien
+$x=t_n$ (tómese $j=n$, $s=\emptyset$), o bien $x=f_c(n-k)\,y$ con $1\le k<n$ e
+$y\in\SC(k)$. Por hipótesis de inducción $y=t_j F(s)$ con $j+\wt(s)=k$, y entonces
+$x=t_jF(s')$ con $s'=s+\{(c,n-k)\}$, que tiene peso $n-j$.
+
+Recíprocamente, sea $x=t_jF(s)$ con $j+\wt(s)=n$. Si $s=\emptyset$ entonces $j=n$ y
+$x=t_n\in\SC(n)$. Si no, elegimos $(c,m)\in s$, escribimos $s=s'+\{(c,m)\}$ y
+ponemos $k=n-m$; como $m\ge1$ y $j\ge1$, se tiene $1\le k<n$ y $j+\wt(s')=k$. Por
+inducción $t_jF(s')\in\SC(k)$, luego $x=f_c(n-k)\,t_jF(s')\in\SC(n)$.
+\end{proof}
+
+Así, $\abs{\SC(n)}$ es el número de \emph{valores distintos} de la aplicación
+$(j,s)\mapsto t_jF(s)$ sobre los pares con $j+\wt(s)=n$. El conteo de los pares
+mismos es una suma de números de particiones bicoloreadas, que crecen como
+$\exp(O(\sqrt n))$; ésta es la razón de fondo por la que $\abs{\SC(n)}$ no puede
+ser exponencial. Las colisiones entre productos (por ejemplo
+$f_{\mathsf a}(1)f_{\mathsf b}(1)=2\cdot3=6=f_{\mathsf a}(2)$) hacen que
+$\abs{\SC(n)}$ sea bastante menor que el número de pares.
+
+\section{Cota superior}
+
+\begin{proposition}\label{prop:upper}
+Para todo $n\ge0$ y todo $K\ge1$,
+\[
+  \abs{\SC(n)}\le(n+1)\,(n+1)^{2K}\,(2n+3)^{\lfloor n/K\rfloor}.
+\]
+\end{proposition}
+
+\begin{proof}
+Sea $x=t_jF(s)\in\SC(n)$ como en el Lema~\ref{lem:structure}. Partimos $s=a+b$,
+donde $a$ contiene las partes de tamaño $m<K$ y $b$ las de tamaño $m\ge K$. Entonces
+$x=t_j\,F(a)\,F(b)$, así que basta contar las posibilidades para $j$, $a$ y $b$.
+\begin{itemize}
+\item $1\le j\le n$: a lo sumo $n+1$ opciones.
+\item $a$ es un multiconjunto sobre los $2K$ pares $(c,m)$ con $m<K$, y cada
+  multiplicidad es a lo sumo $\abs{a}\le\wt(a)\le n$ (las partes tienen tamaño
+  $\ge1$). Hay a lo sumo $(n+1)^{2K}$ tales multiconjuntos.
+\item $b$ tiene a lo sumo $\lfloor n/K\rfloor$ elementos, pues
+  $K\abs{b}\le\wt(b)\le n$, y cada elemento es un par $(c,m)$ con $m\le n$, es decir,
+  uno de $2(n+1)$ valores. Completando con un símbolo vacío, $b$ queda determinado
+  por una sucesión de longitud $\lfloor n/K\rfloor$ sobre un alfabeto de $2n+3$
+  símbolos.
+\end{itemize}
+Multiplicando se obtiene la cota.
+\end{proof}
+
+\begin{corollary}\label{cor:upper}
+Para todo $n$, $\abs{\SC(n)}\le(2n+3)^{3\lfloor\sqrt n\rfloor+4}$. En consecuencia,
+para todo $\varepsilon>0$ se tiene $\abs{\SC(n)}\le(1+\varepsilon)^n$ si $n$ es
+suficientemente grande.
+\end{corollary}
+
+\begin{proof}
+Tomamos $K=\lfloor\sqrt n\rfloor+1$. Como $n<K^2$, se tiene
+$\lfloor n/K\rfloor\le\lfloor\sqrt n\rfloor$, y usando $n+1\le 2n+3$ la
+Proposición~\ref{prop:upper} da el exponente $1+2K+\lfloor\sqrt n\rfloor
+\le 3\lfloor\sqrt n\rfloor+4$.
+
+Para la segunda afirmación, sea $c=\log(1+\varepsilon)>0$ y $s=n^{1/4}\ge1$. Como
+$2n+3\le16s^4=(2s)^4$ y $\log y\le y-1$, se tiene $\log(2n+3)\le4\log(2s)\le8s$;
+además $3\lfloor\sqrt n\rfloor+4\le7s^2$. Así
+\[
+  \log\Bigl((2n+3)^{3\lfloor\sqrt n\rfloor+4}\Bigr)\le 56\,s^3\le c\,s^4=c\,n
+\]
+en cuanto $s\ge56/c$, es decir, para $n\ge(56/c)^4$.
+\end{proof}
+
+\section{Cota inferior}
+
+La cota inferior proviene de una familia de productos que son distintos por
+razones aritméticas.
+
+\begin{lemma}\label{lem:val}
+Sea $p$ primo y $0<m<p$. Entonces $v_p\bigl(\binom pm\bigr)=1$, y todo divisor primo
+de $\binom pm$ es $\le p$.
+\end{lemma}
+
+\begin{proof}
+Se tiene $\binom pm\,m!\,(p-m)!=p!=p\,(p-1)!$. Como $p\nmid m!(p-m)!$ y
+$p\nmid(p-1)!$, el factor $p$ aparece exactamente una vez. Todo primo que divide
+$\binom pm$ divide $p!$ y, por tanto, es $\le p$.
+\end{proof}
+
+Para un multiconjunto finito $S$ de primos impares definimos
+\[
+  B(S)=\prod_{p\in S}\binom{p}{(p-1)/2}=\prod_{p\in S}f_{\mathsf b}\bigl(\tfrac{p-1}2\bigr).
+\]
+
+\begin{lemma}[Inyectividad]\label{lem:inj}
+Si $S$ y $T$ son multiconjuntos de primos impares con $B(S)=B(T)$, entonces $S=T$.
+\end{lemma}
+
+\begin{proof}
+Inducción en $\abs S+\abs T$. Si ambos son vacíos no hay nada que probar. Si no,
+sea $P$ el mayor primo de $S+T$. Por el Lema~\ref{lem:val}, cada factor
+$\binom{q}{(q-1)/2}$ con $q<P$ no es divisible por $P$, y el factor
+$\binom{P}{(P-1)/2}$ tiene valoración $P$-ádica exactamente~$1$. Por tanto,
+$v_P(B(S))$ es la multiplicidad de $P$ en $S$, e igual para $T$. Como $B(S)=B(T)$,
+$P$ aparece el mismo número de veces (al menos una) en $S$ y en $T$. Se cancela un
+factor $\binom{P}{(P-1)/2}$ en ambos lados y se aplica la hipótesis de inducción.
+\end{proof}
+
+\begin{proposition}\label{prop:lower}
+Sea $A=\{(p-1)/2: p\text{ primo impar}\}$, es decir,
+$A=\{1,2,3,5,6,8,9,11,\dots\}$, y sea $q_A(m)$
+el número de particiones de $m$ con partes en $A$. Entonces
+$\abs{\SC(n)}\ge q_A(n-1)$ para todo $n\ge1$.
+\end{proposition}
+
+\begin{proof}
+Una partición de $n-1$ con partes en $A$ es lo mismo que un multiconjunto $S$ de
+primos impares con $\sum_{p\in S}(p-1)/2=n-1$. Por el Lema~\ref{lem:structure} con
+$j=1$ y todas las partes de color $\mathsf b$, se tiene $2B(S)=t_1F(s)\in\SC(n)$.
+Por el Lema~\ref{lem:inj}, la aplicación $S\mapsto2B(S)$ es inyectiva.
+\end{proof}
+
+\begin{corollary}\label{cor:lower}
+Para todo $d$, $n^d\le\abs{\SC(n)}$ para $n$ suficientemente grande.
+\end{corollary}
+
+\begin{proof}
+Fijamos $D=d+1$ primos distintos $q_1,\dots,q_D\ge5$ y ponemos
+$H=\sum_i(q_i-1)/2$. Para cada $k\in\{0,\dots,K-1\}^D$ con $KH+1\le n$, el
+multiconjunto que contiene $k_i$ copias de $q_i$ y completa el peso $n-1$ con copias
+del primo~$3$ (de peso $(3-1)/2=1$) es admisible, y distintos $k$ dan distintos
+multiconjuntos. Por la Proposición~\ref{prop:lower}, $K^D\le\abs{\SC(n)}$. Con
+$K=\lfloor(n-1)/H\rfloor$ se tiene $n\le2HK$ para $n$ grande, y entonces
+$n^d\le(2H)^dK^d\le K^{d+1}$ en cuanto $K\ge(2H)^d$.
+\end{proof}
+
+Los Corolarios~\ref{cor:upper} y~\ref{cor:lower} demuestran el
+Teorema~\ref{thm:main}.
+
+\begin{remark}[Órdenes de magnitud]\label{rem:fine}
+Las demostraciones anteriores son deliberadamente elementales para facilitar la
+formalización; con herramientas clásicas de particiones se obtiene más.
+\begin{enumerate}[label=\textup{(\roman*)}]
+\item Por el Lema~\ref{lem:structure},
+  $\abs{\SC(n)}\le\sum_{s<n}p_2(s)$, donde $p_2$ cuenta particiones bicoloreadas,
+  con función generatriz $\prod_{m\ge1}(1-x^m)^{-2}$. La asintótica de Meinardus da
+  $\log p_2(s)\sim 2\pi\sqrt{s/3}$, luego
+  $\log\abs{\SC(n)}\le\bigl(2\pi/\sqrt3+o(1)\bigr)\sqrt n$.
+\item El conjunto $A$ de la Proposición~\ref{prop:lower} tiene densidad
+  $\asymp1/\log x$, y para particiones en conjuntos de ese tipo (como los primos) es
+  clásico que $\log q_A(m)\asymp\sqrt{m/\log m}$. Así,
+  $\log\abs{\SC(n)}\gg\sqrt{n/\log n}$.
+\end{enumerate}
+Estas dos afirmaciones no están formalizadas.
+\end{remark}
+
+\section{Evidencia numérica}
+
+Calculamos $\abs{\SC(n)}$ directamente a partir del Teorema~\ref{thm:hull}, con
+aritmética entera exacta, hasta $n=53$. Los valores para $n\le15$ coinciden con la
+sucesión~\eqref{eq:seq} del libro. La Tabla~\ref{tab:data} compara $\abs{\SC(n)}$
+con la cota superior $B_2(n)=\sum_{s<n}p_2(s)$ y la cota inferior $q_A(n-1)$.
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{rrrrcc}
+\toprule
+$n$ & $q_A(n-1)$ & $\abs{\SC(n)}$ & $B_2(n)$ & $\log\abs{\SC(n)}/\sqrt n$ &
+$\abs{\SC(n)}/\abs{\SC(n-1)}$\\
+\midrule
+10 & 21 & 215 & 734 & 1.698 & 1.463\\
+15 & 74 & 1161 & 7567 & 1.822 & 1.364\\
+20 & 212 & 4764 & 55535 & 1.894 & 1.306\\
+30 & 1305 & 49667 & 1639418 & 1.974 & 1.239\\
+40 & 6009 & 352329 & 29325697 & 2.020 & 1.201\\
+50 & 23149 & 1954359 & 378855618 & 2.049 & 1.177\\
+53 & 33773 & 3151002 & 777571982 & 2.055 & 1.171\\
+\bottomrule
+\end{tabular}
+\caption{Valores de $\abs{\SC(n)}$ y de las cotas de la
+Observación~\ref{rem:fine}.}\label{tab:data}
+\end{table}
+
+El cociente $\abs{\SC(n)}/\abs{\SC(n-1)}$ decrece monótonamente hacia~$1$, como
+predice el Teorema~\ref{thm:main}, mientras que $\log\abs{\SC(n)}/\sqrt n$ crece
+lentamente y se mantiene muy por debajo de $2\pi/\sqrt3\approx3.628$.
+
+\section{Formalización en Lean}\label{sec:lean}
+
+Todos los enunciados del Teorema~\ref{thm:main}, junto con los
+Lemas~\ref{lem:structure}, \ref{lem:val} y~\ref{lem:inj} y las
+Proposiciones~\ref{prop:upper} y~\ref{prop:lower}, están verificados en Lean~4
+(v4.36.0) con Mathlib~\cite{mathlib}. El conjunto $\SC(n)$ se define en Lean siguiendo
+literalmente el Teorema~\ref{thm:hull}. El enunciado final es:
+
+\begin{lstlisting}
+theorem SC_growth :
+    (∀ d : ℕ, ∃ N, ∀ n ≥ N, n ^ d ≤ (SC n).card) ∧
+    (∀ ε : ℝ, 0 < ε → ∃ N : ℕ, ∀ n ≥ N, ((SC n).card : ℝ) ≤ (1 + ε) ^ n)
+\end{lstlisting}
+
+La compilación no contiene \texttt{sorry}, y \texttt{\#print axioms} muestra que la
+prueba depende sólo de los axiomas estándar \texttt{propext},
+\texttt{Classical.choice} y \texttt{Quot.sound}. La correspondencia entre
+resultados y archivos es:
+
+\begin{center}
+\small
+\begin{tabular}{lll}
+\toprule
+Resultado & Nombre en Lean & Archivo\\
+\midrule
+Lema~\ref{lem:structure} & \texttt{mem\_SC\_iff} & \texttt{Defs.lean}\\
+Lema~\ref{lem:val} & \texttt{padicValNat\_choose\_prime} & \texttt{Injective.lean}\\
+Lema~\ref{lem:inj} & \texttt{bprod\_injective} & \texttt{Injective.lean}\\
+Prop.~\ref{prop:lower}, Cor.~\ref{cor:lower} & \texttt{card\_le\_card\_SC},
+  \texttt{SC\_superpoly} & \texttt{Lower.lean}\\
+Prop.~\ref{prop:upper}, Cor.~\ref{cor:upper} & \texttt{card\_SC\_le},
+  \texttt{card\_SC\_le\_sqrt} & \texttt{Upper.lean}\\
+Cor.~\ref{cor:upper} (análisis) & \texttt{eventually\_sqrt\_pow\_le} &
+  \texttt{Analytic.lean}\\
+Teorema~\ref{thm:main} & \texttt{SC\_growth} & \texttt{Main.lean}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent El código está disponible en el repositorio del proyecto.
+
+\section{Preguntas abiertas}
+
+\begin{enumerate}[label=\textup{(\arabic*)}]
+\item ¿Existe $\lim_{n\to\infty}\log\abs{\SC(n)}/\sqrt n$? Si existe, ¿cuánto
+  vale? ¿O el orden correcto es $\sqrt{n/\log n}$ multiplicado por otro factor? La
+  respuesta depende de cuántas colisiones hay entre productos de coeficientes
+  binomiales centrales, es decir, de las relaciones multiplicativas entre los números
+  $\binom{2m}{m}$ y $\binom{2m+1}{m}$.
+\item Formalizar la conexión entre $C(\alpha)$ y la recurrencia de
+  Hull~\cite[Thm.~5.28 y 5.30]{HullBook}, de modo que la formalización hable
+  directamente de vértices planos plegables y no de la recurrencia.
+\end{enumerate}
+
+\begin{thebibliography}{9}
+
+\bibitem{HullBook}
+T.~C. Hull, \emph{Origametry: Mathematical Methods in Paper Folding},
+Cambridge University Press, 2020.
+
+\bibitem{Hull2003}
+T.~C. Hull, Counting mountain-valley assignments for flat folds,
+\emph{Ars Combinatoria} \textbf{67} (2003). Versión en arXiv:1410.5022.
+
+\bibitem{ChangHull2011}
+E.~Chang y T.~C. Hull, The flat vertex fold sequences, en
+\emph{Origami$^5$: Fifth International Meeting of Origami Science, Mathematics,
+and Education}, A~K Peters/CRC Press, 2011.
+
+\bibitem{Hull2013}
+T.~C. Hull, The combinatorics of flat folds: a survey,
+arXiv:1307.1065, 2013.
+
+\bibitem{mathlib}
+The mathlib Community, The Lean mathematical library, en \emph{Proceedings of the
+9th ACM SIGPLAN International Conference on Certified Programs and Proofs (CPP
+2020)}, 367--381.
+
+\end{thebibliography}
+
+\end{document}
