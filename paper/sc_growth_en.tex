@@ -1,0 +1,423 @@
+\documentclass[11pt,a4paper]{amsart}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[english]{babel}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{mathtools}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xcolor}
+\usepackage{listings}
+
+\lstdefinelanguage{lean}{
+  morekeywords={theorem,def,lemma,by,fun,let,have,show,exact,import,namespace,end,
+    if,then,else,termination_by,decreasing_by},
+  sensitive=true,
+  morecomment=[l]{--},
+  morecomment=[s]{/-}{-/},
+}
+\lstset{
+  language=lean,
+  basicstyle=\ttfamily\small,
+  keywordstyle=\bfseries,
+  commentstyle=\itshape\color{gray},
+  columns=fullflexible,
+  breaklines=true,
+  extendedchars=true,
+  inputencoding=utf8,
+  literate={ℕ}{{$\mathbb{N}$}}1 {ℝ}{{$\mathbb{R}$}}1 {∀}{{$\forall$}}1 {∃}{{$\exists$}}1
+           {≥}{{$\geq$}}1 {≤}{{$\leq$}}1 {∧}{{$\wedge$}}1 {→}{{$\to$}}1 {ε}{{$\varepsilon$}}1
+           {↔}{{$\leftrightarrow$}}1 {∈}{{$\in$}}1 {×}{{$\times$}}1,
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{question}[theorem]{Question}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\SC}{\mathrm{SC}}
+\newcommand{\abs}[1]{\left\lvert #1 \right\rvert}
+\DeclareMathOperator{\wt}{wt}
+
+\title[The number of values of $C(\alpha)$ is subexponential]{The number of values
+of $C(\alpha)$ for flat vertex folds grows superpolynomially and subexponentially}
+
+\author{Ricardo Salinas H.}
+
+\date{November 28, 2026}
+
+\begin{document}
+
+\begin{abstract}
+For a flat-foldable vertex of degree $2n$ with sector angles
+$\alpha=(\alpha_0,\dots,\alpha_{2n-1})$, let $C(\alpha)$ be the number of valid
+mountain-valley assignments, and let $\SC(n)$ be the set of values taken by
+$C(\alpha)$. Open Problem~5.1 of T.~C.~Hull's book \emph{Origametry} asks for the
+asymptotic behaviour of $\abs{\SC(n)}$, a sequence that, according to the book,
+\emph{appears} to grow exponentially. We show that it does not: $\abs{\SC(n)}$ grows
+faster than any polynomial and slower than any exponential $(1+\varepsilon)^n$. More
+precisely, $\abs{\SC(n)}\le(2n+3)^{3\lfloor\sqrt n\rfloor+4}$, and $\abs{\SC(n)}$ is
+bounded below by the number of partitions of $n-1$ into parts of the form $(p-1)/2$
+with $p$ an odd prime. The key idea is to reinterpret Hull's recursion for $\SC(n)$
+as the image of a set of two-coloured partitions under a product of binomial
+coefficients. Both bounds, and the resulting theorem, are formally verified in
+Lean~4 with Mathlib.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+
+Let $G$ be a flat-foldable vertex of degree $2n$, with crease lines
+$l_0,\dots,l_{2n-1}$ and consecutive sector angles $\alpha_0,\dots,\alpha_{2n-1}$. A
+\emph{mountain-valley (MV) assignment} is a map $\mu\colon\{l_i\}\to\{\pm1\}$; it is
+\emph{valid} if $G$ folds flat with that assignment without the paper
+self-intersecting. We write $C(\alpha_0,\dots,\alpha_{2n-1})$ for the number of valid
+MV assignments of $G$ (symmetric assignments are counted as distinct). Hull proved
+the sharp bounds~\cite{Hull2003,HullBook} (see also the survey~\cite{Hull2013})
+\[
+  2^n \le C(\alpha_0,\dots,\alpha_{2n-1}) \le 2\binom{2n}{n-1}.
+\]
+
+\begin{definition}[{\cite[\S5.5]{HullBook}}]
+For $n\ge1$, $\SC(n)$ is the set of all values of $C(\alpha_0,\dots,\alpha_{2n-1})$ as
+$\alpha$ ranges over the flat-foldable vertices of degree $2n$.
+\end{definition}
+
+For example, $\SC(2)=\{4,6,8\}$ and $\SC(3)=\{8,12,16,18,20,24,30\}$. The sequence
+$\abs{\SC(n)}$ begins
+\begin{equation}\label{eq:seq}
+  1,\ 3,\ 7,\ 13,\ 24,\ 39,\ 62,\ 97,\ 147,\ 215,\ 312,\ 440,\ 617,\ 851,\ 1161,\ \dots
+\end{equation}
+and the book~\cite[p.~96]{HullBook} remarks that no pattern is known and that its
+growth appears to be exponential. The corresponding open problem is:
+
+\begin{question}[{Open Problem 5.1 of~\cite{HullBook}}]
+What is the asymptotic nature of the sequence $\abs{\SC(n)}$?
+\end{question}
+
+The book mentions a first attempt at bounds in~\cite{ChangHull2011}. We have not been
+able to consult that paper, so we do not claim that the results below are new with
+respect to it; they are new with respect to what the book presents, which in 2020
+still described the growth as apparently exponential.
+
+\subsection*{Main result}
+
+\begin{theorem}\label{thm:main}
+\begin{enumerate}[label=\textup{(\alph*)}]
+\item \textup{(Superpolynomial.)} For every $d\in\mathbb{N}$ there is $N$ such that
+  $n^d\le\abs{\SC(n)}$ for all $n\ge N$.
+\item \textup{(Subexponential.)} For every $\varepsilon>0$ there is $N$ such that
+  $\abs{\SC(n)}\le(1+\varepsilon)^n$ for all $n\ge N$. In fact,
+  $\abs{\SC(n)}\le(2n+3)^{3\lfloor\sqrt n\rfloor+4}$ for all $n$, so
+  $\log\abs{\SC(n)}=O(\sqrt n\,\log n)$.
+\end{enumerate}
+\end{theorem}
+
+Both parts are formalized in Lean~4 (theorem \texttt{SCGrowth.SC\_growth}; see
+Section~\ref{sec:lean}). In Remark~\ref{rem:fine} we explain how the same ideas give
+$\log\abs{\SC(n)}=O(\sqrt n)$ and a lower bound of order
+$\exp\bigl(c\sqrt{n/\log n}\bigr)$.
+
+\section{Hull's recursion as a set of products}
+
+Our starting point is the recursive description of $\SC(n)$ given in the book. For
+an integer $k$ and a set $S\subseteq\mathbb{N}$ we write $k\cdot S=\{ks : s\in S\}$.
+
+\begin{theorem}[{Hull~\cite[Thm.~5.30]{HullBook}}]\label{thm:hull}
+$\SC(1)=\{2\}$ and, for $n\ge2$,
+\[
+  \SC(n)=\Biggl(\,\bigcup_{k=1}^{n-1}\Bigl(\tbinom{2n-2k}{n-k}\cdot\SC(k)\ \cup\
+  \tbinom{2n-2k+1}{n-k}\cdot\SC(k)\Bigr)\Biggr)\cup\Bigl\{2\tbinom{2n}{n-1}\Bigr\}.
+\]
+\end{theorem}
+
+Theorem~\ref{thm:hull} comes from Hull's recursion for $C(\alpha)$ on blocks of equal
+angles that are local minima~\cite[Thm.~5.28]{HullBook}; its proof is left there as
+an exercise (Diversion~5.5). \textbf{Throughout, and in the formalization, we take
+Theorem~\ref{thm:hull} as the definition of $\SC(n)$.}
+
+\begin{definition}
+For $m\ge1$ and a colour $c\in\{\mathsf a,\mathsf b\}$ define the \emph{factor}
+\[
+  f_{\mathsf a}(m)=\binom{2m}{m},\qquad f_{\mathsf b}(m)=\binom{2m+1}{m},
+\]
+and for $j\ge1$ the \emph{top term} $t_j=2\binom{2j}{j-1}$ (so $t_1=2$). A
+\emph{two-coloured partition} is a finite multiset $s$ of pairs $(c,m)$ with
+$c\in\{\mathsf a,\mathsf b\}$ and $m\ge1$; its weight is $\wt(s)=\sum_{(c,m)\in s}m$
+and its product is $F(s)=\prod_{(c,m)\in s}f_c(m)$.
+\end{definition}
+
+\begin{lemma}[Structure]\label{lem:structure}
+For every $n\ge1$,
+\[
+  \SC(n)=\bigl\{\,t_j\cdot F(s)\ :\ j\ge1,\ s \text{ a two-coloured partition},\
+  j+\wt(s)=n\,\bigr\}.
+\]
+\end{lemma}
+
+\begin{proof}
+Strong induction on $n$. If $x\in\SC(n)$, then by Theorem~\ref{thm:hull} either
+$x=t_n$ (take $j=n$, $s=\emptyset$), or $x=f_c(n-k)\,y$ with $1\le k<n$ and
+$y\in\SC(k)$. By the induction hypothesis $y=t_jF(s)$ with $j+\wt(s)=k$, and then
+$x=t_jF(s')$ with $s'=s+\{(c,n-k)\}$, which has weight $n-j$.
+
+Conversely, let $x=t_jF(s)$ with $j+\wt(s)=n$. If $s=\emptyset$ then $j=n$ and
+$x=t_n\in\SC(n)$. Otherwise pick $(c,m)\in s$, write $s=s'+\{(c,m)\}$ and set
+$k=n-m$; since $m\ge1$ and $j\ge1$ we have $1\le k<n$ and $j+\wt(s')=k$. By induction
+$t_jF(s')\in\SC(k)$, hence $x=f_c(n-k)\,t_jF(s')\in\SC(n)$.
+\end{proof}
+
+Thus $\abs{\SC(n)}$ is the number of \emph{distinct values} of the map
+$(j,s)\mapsto t_jF(s)$ over pairs with $j+\wt(s)=n$. The number of such pairs is a
+sum of numbers of two-coloured partitions, which grow like $\exp(O(\sqrt n))$; this is
+the underlying reason why $\abs{\SC(n)}$ cannot be exponential. Collisions between
+products (for instance $f_{\mathsf a}(1)f_{\mathsf b}(1)=2\cdot3=6=f_{\mathsf a}(2)$)
+make $\abs{\SC(n)}$ considerably smaller than the number of pairs.
+
+\section{Upper bound}
+
+\begin{proposition}\label{prop:upper}
+For all $n\ge0$ and $K\ge1$,
+\[
+  \abs{\SC(n)}\le(n+1)\,(n+1)^{2K}\,(2n+3)^{\lfloor n/K\rfloor}.
+\]
+\end{proposition}
+
+\begin{proof}
+Let $x=t_jF(s)\in\SC(n)$ as in Lemma~\ref{lem:structure}. Split $s=a+b$, where $a$
+contains the parts of size $m<K$ and $b$ those of size $m\ge K$. Then
+$x=t_j\,F(a)\,F(b)$, so it suffices to count the possibilities for $j$, $a$ and $b$.
+\begin{itemize}
+\item $1\le j\le n$: at most $n+1$ choices.
+\item $a$ is a multiset over the $2K$ pairs $(c,m)$ with $m<K$, and every
+  multiplicity is at most $\abs{a}\le\wt(a)\le n$ (parts have size $\ge1$). There are
+  at most $(n+1)^{2K}$ such multisets.
+\item $b$ has at most $\lfloor n/K\rfloor$ elements, since $K\abs{b}\le\wt(b)\le n$,
+  and each element is a pair $(c,m)$ with $m\le n$, i.e.\ one of $2(n+1)$ values.
+  Padding with an empty symbol, $b$ is determined by a word of length
+  $\lfloor n/K\rfloor$ over an alphabet of $2n+3$ symbols.
+\end{itemize}
+Multiplying gives the bound.
+\end{proof}
+
+\begin{corollary}\label{cor:upper}
+For all $n$, $\abs{\SC(n)}\le(2n+3)^{3\lfloor\sqrt n\rfloor+4}$. Consequently, for
+every $\varepsilon>0$ we have $\abs{\SC(n)}\le(1+\varepsilon)^n$ for all sufficiently
+large $n$.
+\end{corollary}
+
+\begin{proof}
+Take $K=\lfloor\sqrt n\rfloor+1$. Since $n<K^2$ we get
+$\lfloor n/K\rfloor\le\lfloor\sqrt n\rfloor$, and using $n+1\le 2n+3$,
+Proposition~\ref{prop:upper} gives the exponent $1+2K+\lfloor\sqrt n\rfloor\le
+3\lfloor\sqrt n\rfloor+4$.
+
+For the second claim, let $c=\log(1+\varepsilon)>0$ and $s=n^{1/4}\ge1$. Since
+$2n+3\le16s^4=(2s)^4$ and $\log y\le y-1$, we have $\log(2n+3)\le4\log(2s)\le8s$;
+moreover $3\lfloor\sqrt n\rfloor+4\le7s^2$. Hence
+\[
+  \log\Bigl((2n+3)^{3\lfloor\sqrt n\rfloor+4}\Bigr)\le 56\,s^3\le c\,s^4=c\,n
+\]
+as soon as $s\ge56/c$, i.e.\ for $n\ge(56/c)^4$.
+\end{proof}
+
+\section{Lower bound}
+
+The lower bound comes from a family of products that are distinct for arithmetic
+reasons.
+
+\begin{lemma}\label{lem:val}
+Let $p$ be prime and $0<m<p$. Then $v_p\bigl(\binom pm\bigr)=1$, and every prime
+divisor of $\binom pm$ is $\le p$.
+\end{lemma}
+
+\begin{proof}
+We have $\binom pm\,m!\,(p-m)!=p!=p\,(p-1)!$. Since $p\nmid m!(p-m)!$ and
+$p\nmid(p-1)!$, the factor $p$ occurs exactly once. Every prime dividing
+$\binom pm$ divides $p!$ and is therefore $\le p$.
+\end{proof}
+
+For a finite multiset $S$ of odd primes define
+\[
+  B(S)=\prod_{p\in S}\binom{p}{(p-1)/2}=\prod_{p\in S}f_{\mathsf b}\bigl(\tfrac{p-1}2\bigr).
+\]
+
+\begin{lemma}[Injectivity]\label{lem:inj}
+If $S$ and $T$ are multisets of odd primes with $B(S)=B(T)$, then $S=T$.
+\end{lemma}
+
+\begin{proof}
+Induction on $\abs S+\abs T$. If both are empty there is nothing to prove. Otherwise
+let $P$ be the largest prime in $S+T$. By Lemma~\ref{lem:val}, each factor
+$\binom{q}{(q-1)/2}$ with $q<P$ is not divisible by $P$, and the factor
+$\binom{P}{(P-1)/2}$ has $P$-adic valuation exactly~$1$. Hence $v_P(B(S))$ is the
+multiplicity of $P$ in $S$, and likewise for $T$. Since $B(S)=B(T)$, $P$ occurs the
+same number of times (at least once) in $S$ and in $T$. Cancelling one factor
+$\binom{P}{(P-1)/2}$ on both sides, we conclude by the induction hypothesis.
+\end{proof}
+
+\begin{proposition}\label{prop:lower}
+Let $A=\{(p-1)/2: p\text{ an odd prime}\}$, that is,
+$A=\{1,2,3,5,6,8,9,11,\dots\}$, and let $q_A(m)$ be the number of partitions of $m$
+into parts from $A$. Then $\abs{\SC(n)}\ge q_A(n-1)$ for all $n\ge1$.
+\end{proposition}
+
+\begin{proof}
+A partition of $n-1$ into parts from $A$ is the same as a multiset $S$ of odd primes
+with $\sum_{p\in S}(p-1)/2=n-1$. By Lemma~\ref{lem:structure} with $j=1$ and all parts
+of colour $\mathsf b$, we get $2B(S)=t_1F(s)\in\SC(n)$. By Lemma~\ref{lem:inj}, the
+map $S\mapsto2B(S)$ is injective.
+\end{proof}
+
+\begin{corollary}\label{cor:lower}
+For every $d$, $n^d\le\abs{\SC(n)}$ for all sufficiently large $n$.
+\end{corollary}
+
+\begin{proof}
+Fix $D=d+1$ distinct primes $q_1,\dots,q_D\ge5$ and put $H=\sum_i(q_i-1)/2$. For each
+$k\in\{0,\dots,K-1\}^D$ with $KH+1\le n$, the multiset containing $k_i$ copies of
+$q_i$ and filling the remaining weight up to $n-1$ with copies of the prime~$3$ (of
+weight $(3-1)/2=1$) is admissible, and distinct $k$ give distinct multisets. By
+Proposition~\ref{prop:lower}, $K^D\le\abs{\SC(n)}$. With $K=\lfloor(n-1)/H\rfloor$ we
+have $n\le2HK$ for large $n$, and then $n^d\le(2H)^dK^d\le K^{d+1}$ as soon as
+$K\ge(2H)^d$.
+\end{proof}
+
+Corollaries~\ref{cor:upper} and~\ref{cor:lower} prove Theorem~\ref{thm:main}.
+
+\begin{remark}[Orders of magnitude]\label{rem:fine}
+The proofs above are deliberately elementary to ease formalization; classical
+partition tools give more.
+\begin{enumerate}[label=\textup{(\roman*)}]
+\item By Lemma~\ref{lem:structure}, $\abs{\SC(n)}\le\sum_{s<n}p_2(s)$, where $p_2$
+  counts two-coloured partitions, with generating function
+  $\prod_{m\ge1}(1-x^m)^{-2}$. Meinardus' asymptotics give
+  $\log p_2(s)\sim 2\pi\sqrt{s/3}$, hence
+  $\log\abs{\SC(n)}\le\bigl(2\pi/\sqrt3+o(1)\bigr)\sqrt n$.
+\item The set $A$ of Proposition~\ref{prop:lower} has density $\asymp1/\log x$, and
+  for partitions into sets of this kind (such as the primes) it is classical that
+  $\log q_A(m)\asymp\sqrt{m/\log m}$. Hence $\log\abs{\SC(n)}\gg\sqrt{n/\log n}$.
+\end{enumerate}
+These two statements are not formalized.
+\end{remark}
+
+\section{Numerical evidence}
+
+We computed $\abs{\SC(n)}$ directly from Theorem~\ref{thm:hull}, in exact integer
+arithmetic, up to $n=53$. The values for $n\le15$ agree with the
+sequence~\eqref{eq:seq} in the book. Table~\ref{tab:data} compares $\abs{\SC(n)}$ with
+the upper bound $B_2(n)=\sum_{s<n}p_2(s)$ and the lower bound $q_A(n-1)$.
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{rrrrcc}
+\toprule
+$n$ & $q_A(n-1)$ & $\abs{\SC(n)}$ & $B_2(n)$ & $\log\abs{\SC(n)}/\sqrt n$ &
+$\abs{\SC(n)}/\abs{\SC(n-1)}$\\
+\midrule
+10 & 21 & 215 & 734 & 1.698 & 1.463\\
+15 & 74 & 1161 & 7567 & 1.822 & 1.364\\
+20 & 212 & 4764 & 55535 & 1.894 & 1.306\\
+30 & 1305 & 49667 & 1639418 & 1.974 & 1.239\\
+40 & 6009 & 352329 & 29325697 & 2.020 & 1.201\\
+50 & 23149 & 1954359 & 378855618 & 2.049 & 1.177\\
+53 & 33773 & 3151002 & 777571982 & 2.055 & 1.171\\
+\bottomrule
+\end{tabular}
+\caption{Values of $\abs{\SC(n)}$ and of the bounds in
+Remark~\ref{rem:fine}.}\label{tab:data}
+\end{table}
+
+The ratio $\abs{\SC(n)}/\abs{\SC(n-1)}$ decreases monotonically towards~$1$, as
+Theorem~\ref{thm:main} predicts, while $\log\abs{\SC(n)}/\sqrt n$ grows slowly and
+stays well below $2\pi/\sqrt3\approx3.628$.
+
+\section{Formalization in Lean}\label{sec:lean}
+
+All statements of Theorem~\ref{thm:main}, together with Lemmas~\ref{lem:structure},
+\ref{lem:val} and~\ref{lem:inj} and Propositions~\ref{prop:upper}
+and~\ref{prop:lower}, are verified in Lean~4 (v4.36.0) with
+Mathlib~\cite{mathlib}. The set $\SC(n)$ is defined in Lean literally following
+Theorem~\ref{thm:hull}. The final statement is:
+
+\begin{lstlisting}
+theorem SC_growth :
+    (∀ d : ℕ, ∃ N, ∀ n ≥ N, n ^ d ≤ (SC n).card) ∧
+    (∀ ε : ℝ, 0 < ε → ∃ N : ℕ, ∀ n ≥ N, ((SC n).card : ℝ) ≤ (1 + ε) ^ n)
+\end{lstlisting}
+
+The build contains no \texttt{sorry}, and \texttt{\#print axioms} shows that the proof
+depends only on the standard axioms \texttt{propext}, \texttt{Classical.choice} and
+\texttt{Quot.sound}. The correspondence between results and files is:
+
+\begin{center}
+\small
+\begin{tabular}{lll}
+\toprule
+Result & Lean name & File\\
+\midrule
+Lemma~\ref{lem:structure} & \texttt{mem\_SC\_iff} & \texttt{Defs.lean}\\
+Lemma~\ref{lem:val} & \texttt{padicValNat\_choose\_prime} & \texttt{Injective.lean}\\
+Lemma~\ref{lem:inj} & \texttt{bprod\_injective} & \texttt{Injective.lean}\\
+Prop.~\ref{prop:lower}, Cor.~\ref{cor:lower} & \texttt{card\_le\_card\_SC},
+  \texttt{SC\_superpoly} & \texttt{Lower.lean}\\
+Prop.~\ref{prop:upper}, Cor.~\ref{cor:upper} & \texttt{card\_SC\_le},
+  \texttt{card\_SC\_le\_sqrt} & \texttt{Upper.lean}\\
+Cor.~\ref{cor:upper} (analysis) & \texttt{eventually\_sqrt\_pow\_le} &
+  \texttt{Analytic.lean}\\
+Theorem~\ref{thm:main} & \texttt{SC\_growth} & \texttt{Main.lean}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent The code is available in the project repository.
+
+\section{Open questions}
+
+\begin{enumerate}[label=\textup{(\arabic*)}]
+\item Does $\lim_{n\to\infty}\log\abs{\SC(n)}/\sqrt n$ exist, and if so, what is it?
+  Or is the correct order $\sqrt{n/\log n}$ times some other factor? The answer
+  depends on how many collisions occur among products of central binomial
+  coefficients, that is, on the multiplicative relations among the numbers
+  $\binom{2m}{m}$ and $\binom{2m+1}{m}$.
+\item Formalize the connection between $C(\alpha)$ and Hull's
+  recursion~\cite[Thms.~5.28 and 5.30]{HullBook}, so that the formalization speaks
+  directly about flat-foldable vertices rather than about the recursion.
+\end{enumerate}
+
+\begin{thebibliography}{9}
+
+\bibitem{HullBook}
+T.~C. Hull, \emph{Origametry: Mathematical Methods in Paper Folding},
+Cambridge University Press, 2020.
+
+\bibitem{Hull2003}
+T.~C. Hull, Counting mountain-valley assignments for flat folds,
+\emph{Ars Combinatoria} \textbf{67} (2003). Also arXiv:1410.5022.
+
+\bibitem{ChangHull2011}
+E.~Chang and T.~C. Hull, The flat vertex fold sequences, in
+\emph{Origami$^5$: Fifth International Meeting of Origami Science, Mathematics,
+and Education}, A~K Peters/CRC Press, 2011.
+
+\bibitem{Hull2013}
+T.~C. Hull, The combinatorics of flat folds: a survey,
+arXiv:1307.1065, 2013.
+
+\bibitem{mathlib}
+The mathlib Community, The Lean mathematical library, in \emph{Proceedings of the
+9th ACM SIGPLAN International Conference on Certified Programs and Proofs (CPP
+2020)}, 367--381.
+
+\end{thebibliography}
+
+\end{document}
