@@ -61,8 +61,10 @@ Para un vértice plano plegable de grado $2n$ con ángulos
 $\alpha=(\alpha_0,\dots,\alpha_{2n-1})$, sea $C(\alpha)$ el número de asignaciones
 de montañas y valles válidas, y sea $\SC(n)$ el conjunto de valores que toma
 $C(\alpha)$. El Open Problem~5.1 del libro \emph{Origametry} de T.~C.~Hull pregunta
-por el comportamiento asintótico de $\abs{\SC(n)}$, sucesión que, según el libro,
-\emph{parece} crecer exponencialmente. Demostramos que no es así: $\abs{\SC(n)}$
+por el comportamiento asintótico de $\abs{\SC(n)}$. La mejor cota conocida,
+$\abs{\SC(n)}\le(n+1)2^{n-2}$ de Chang y Hull, es exponencial, y tanto ellos como el
+libro sugieren que la sucesión \emph{parece} crecer exponencialmente. Demostramos que
+no es así: $\abs{\SC(n)}$
 crece más rápido que cualquier polinomio y más despacio que cualquier exponencial
 $(1+\varepsilon)^n$. Más precisamente, $\abs{\SC(n)}\le(2n+3)^{3\lfloor\sqrt n\rfloor+4}$ y
 $\abs{\SC(n)}$ está acotada inferiormente por el número de particiones de $n-1$ en
@@ -106,11 +108,16 @@ crecimiento parece exponencial. El problema abierto correspondiente es:
 ¿Cuál es la naturaleza asintótica de la sucesión $\abs{\SC(n)}$?
 \end{question}
 
-El libro menciona un primer intento de cotas en~\cite{ChangHull2011}. No hemos
-podido consultar ese trabajo, por lo que no afirmamos que los resultados
-siguientes sean nuevos respecto de él; sí lo son respecto de lo que expone el
-libro, que en 2020 seguía presentando el crecimiento como aparentemente
-exponencial.
+Chang y Hull~\cite{ChangHull2011}, que introdujeron $\SC(n)$ y calcularon la
+sucesión~\eqref{eq:seq}, probaron las cotas superiores $\abs{\SC(n)}\le3^{n-1}$ y,
+eliminando parte de las repeticiones de la recursión, $\abs{\SC(n)}\le(n+1)2^{n-2}$.
+Observaron que esta cota exponencial \emph{hace sospechar} que la sucesión también es
+exponencial y señalaron que una cota inferior parecía más difícil; no dieron ninguna.
+Sugirieron además que la factorización en primos de $\binom{2n}{n}$, estudiada por
+Erdős, Graham, Ruzsa y Straus~\cite{EGRS1975}, podría servir para controlar las
+repeticiones. Nuestro resultado refuta la sospecha de crecimiento exponencial y da
+la primera cota inferior; ésta se basa precisamente en factores primos de
+coeficientes binomiales.
 
 \subsection*{Resultado principal}
 
@@ -236,6 +243,15 @@ además $3\lfloor\sqrt n\rfloor+4\le7s^2$. Así
 \]
 en cuanto $s\ge56/c$, es decir, para $n\ge(56/c)^4$.
 \end{proof}
+
+\begin{remark}
+La cota del Corolario~\ref{cor:upper} es elemental y, por eso, sólo mejora la cota
+$(n+1)2^{n-2}$ de Chang y Hull~\cite{ChangHull2011} a partir de $n\approx1180$; su
+interés es asintótico. La cota $\abs{\SC(n)}\le\sum_{s<n}p_2(s)$ de la
+Observación~\ref{rem:fine} es mucho mejor para $n$ pequeño: en $n=53$ vale
+$7.8\cdot10^{8}$, frente a $(n+1)2^{n-2}\approx1.2\cdot10^{17}$ y al valor real
+$\abs{\SC(53)}\approx3.2\cdot10^{6}$.
+\end{remark}
 
 \section{Cota inferior}
 
@@ -414,12 +430,15 @@ Cambridge University Press, 2020.
 
 \bibitem{Hull2003}
 T.~C. Hull, Counting mountain-valley assignments for flat folds,
-\emph{Ars Combinatoria} \textbf{67} (2003). Versión en arXiv:1410.5022.
+\emph{Ars Combinatoria} \textbf{67} (2003), 175--188. Versión en arXiv:1410.5022.
 
 \bibitem{ChangHull2011}
-E.~Chang y T.~C. Hull, The flat vertex fold sequences, en
-\emph{Origami$^5$: Fifth International Meeting of Origami Science, Mathematics,
-and Education}, A~K Peters/CRC Press, 2011.
+E.~Chang y T.~C. Hull, The flat vertex fold sequences, manuscrito (2011),
+\url{http://origametry.net/papers/fvfsequence.pdf}.
+
+\bibitem{EGRS1975}
+P.~Erdős, R.~L. Graham, I.~Z. Ruzsa y E.~G. Straus, On the prime factors of
+$\binom{2n}{n}$, \emph{Mathematics of Computation} \textbf{29} (1975), 83--92.
 
 \bibitem{Hull2013}
 T.~C. Hull, The combinatorics of flat folds: a survey,

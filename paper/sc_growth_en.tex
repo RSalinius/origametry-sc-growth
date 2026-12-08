@@ -60,8 +60,10 @@ For a flat-foldable vertex of degree $2n$ with sector angles
 $\alpha=(\alpha_0,\dots,\alpha_{2n-1})$, let $C(\alpha)$ be the number of valid
 mountain-valley assignments, and let $\SC(n)$ be the set of values taken by
 $C(\alpha)$. Open Problem~5.1 of T.~C.~Hull's book \emph{Origametry} asks for the
-asymptotic behaviour of $\abs{\SC(n)}$, a sequence that, according to the book,
-\emph{appears} to grow exponentially. We show that it does not: $\abs{\SC(n)}$ grows
+asymptotic behaviour of $\abs{\SC(n)}$. The best known bound,
+$\abs{\SC(n)}\le(n+1)2^{n-2}$ due to Chang and Hull, is exponential, and both they and
+the book suggest that the sequence \emph{appears} to grow exponentially. We show that
+it does not: $\abs{\SC(n)}$ grows
 faster than any polynomial and slower than any exponential $(1+\varepsilon)^n$. More
 precisely, $\abs{\SC(n)}\le(2n+3)^{3\lfloor\sqrt n\rfloor+4}$, and $\abs{\SC(n)}$ is
 bounded below by the number of partitions of $n-1$ into parts of the form $(p-1)/2$
@@ -103,10 +105,15 @@ growth appears to be exponential. The corresponding open problem is:
 What is the asymptotic nature of the sequence $\abs{\SC(n)}$?
 \end{question}
 
-The book mentions a first attempt at bounds in~\cite{ChangHull2011}. We have not been
-able to consult that paper, so we do not claim that the results below are new with
-respect to it; they are new with respect to what the book presents, which in 2020
-still described the growth as apparently exponential.
+Chang and Hull~\cite{ChangHull2011}, who introduced $\SC(n)$ and computed the
+sequence~\eqref{eq:seq}, proved the upper bounds $\abs{\SC(n)}\le3^{n-1}$ and, by
+removing part of the redundancy in the recursion, $\abs{\SC(n)}\le(n+1)2^{n-2}$. They
+remarked that this exponential bound \emph{makes one suspect} that the sequence is
+exponential as well, and noted that a lower bound appeared to be more difficult; they
+gave none. They also suggested that the prime factorization of $\binom{2n}{n}$,
+studied by Erdős, Graham, Ruzsa and Straus~\cite{EGRS1975}, might help to control the
+repetitions. Our result refutes the suspicion of exponential growth and gives the
+first lower bound, which relies precisely on prime factors of binomial coefficients.
 
 \subsection*{Main result}
 
@@ -228,6 +235,15 @@ moreover $3\lfloor\sqrt n\rfloor+4\le7s^2$. Hence
 \]
 as soon as $s\ge56/c$, i.e.\ for $n\ge(56/c)^4$.
 \end{proof}
+
+\begin{remark}
+The bound of Corollary~\ref{cor:upper} is elementary, and therefore improves Chang and
+Hull's bound $(n+1)2^{n-2}$~\cite{ChangHull2011} only from $n\approx1180$ on; its
+interest is asymptotic. The bound $\abs{\SC(n)}\le\sum_{s<n}p_2(s)$ of
+Remark~\ref{rem:fine} is much better for small $n$: at $n=53$ it equals
+$7.8\cdot10^{8}$, against $(n+1)2^{n-2}\approx1.2\cdot10^{17}$ and the true value
+$\abs{\SC(53)}\approx3.2\cdot10^{6}$.
+\end{remark}
 
 \section{Lower bound}
 
@@ -402,12 +418,15 @@ Cambridge University Press, 2020.
 
 \bibitem{Hull2003}
 T.~C. Hull, Counting mountain-valley assignments for flat folds,
-\emph{Ars Combinatoria} \textbf{67} (2003). Also arXiv:1410.5022.
+\emph{Ars Combinatoria} \textbf{67} (2003), 175--188. Also arXiv:1410.5022.
 
 \bibitem{ChangHull2011}
-E.~Chang and T.~C. Hull, The flat vertex fold sequences, in
-\emph{Origami$^5$: Fifth International Meeting of Origami Science, Mathematics,
-and Education}, A~K Peters/CRC Press, 2011.
+E.~Chang and T.~C. Hull, The flat vertex fold sequences, manuscript (2011),
+\url{http://origametry.net/papers/fvfsequence.pdf}.
+
+\bibitem{EGRS1975}
+P.~Erdős, R.~L. Graham, I.~Z. Ruzsa and E.~G. Straus, On the prime factors of
+$\binom{2n}{n}$, \emph{Mathematics of Computation} \textbf{29} (1975), 83--92.
 
 \bibitem{Hull2013}
 T.~C. Hull, The combinatorics of flat folds: a survey,
