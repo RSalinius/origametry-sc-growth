@@ -104,6 +104,7 @@ $\abs{\SC(n)}$ comienza
 \begin{equation}\label{eq:seq}
   1,\ 3,\ 7,\ 13,\ 24,\ 39,\ 62,\ 97,\ 147,\ 215,\ 312,\ 440,\ 617,\ 851,\ 1161,\ \dots
 \end{equation}
+(sucesión A156209 de la OEIS~\cite{OEIS}, que da 39 términos sin fórmulas ni cotas),
 y el libro~\cite[p.~96]{HullBook} señala que no se le conoce un patrón y que su
 crecimiento parece exponencial. El problema abierto correspondiente es:
 
@@ -383,8 +384,8 @@ formalización; con herramientas clásicas de particiones se obtiene más.
   $\abs{B\cap[1,K]}\le\pi(2K+1)=O(K/\log K)$. Romper la barrera
   $\sqrt{n/\log n}$ requiere controlar las colisiones sin inyectividad total.
 \end{enumerate}
-Las afirmaciones asintóticas (i) y (ii) no están formalizadas; la cota
-$\abs{\SC(n)}\le P(n)$ sí lo está.
+Las afirmaciones asintóticas (i) y (ii) no están formalizadas; la
+Proposición~\ref{prop:partbound} sí lo está por completo.
 \end{remark}
 
 \section{Evidencia numérica}
@@ -426,8 +427,9 @@ se mantiene por debajo de $\pi\sqrt{2/3}\approx2.565$.
 
 Todos los enunciados del Teorema~\ref{thm:main}, junto con los
 Lemas~\ref{lem:structure}, \ref{lem:reduction}, \ref{lem:val} y~\ref{lem:inj} y las
-Proposiciones~\ref{prop:upper}, \ref{prop:partbound} (la cota
-$\abs{\SC(n)}\le P(n)$) y~\ref{prop:lower}, están verificados en Lean~4
+Proposiciones~\ref{prop:upper}, \ref{prop:partbound} (incluida la mejora estricta
+$\abs{\SC(n)}<(n+1)2^{n-2}$ de la cota de Chang y Hull para $n\ge3$)
+y~\ref{prop:lower}, están verificados en Lean~4
 (v4.36.0) con Mathlib~\cite{mathlib}. El conjunto $\SC(n)$ se define en Lean siguiendo
 literalmente el Teorema~\ref{thm:hull}. El enunciado final es:
 
@@ -452,6 +454,8 @@ Lema~\ref{lem:structure} & \texttt{mem\_SC\_iff} & \texttt{Defs.lean}\\
 Lema~\ref{lem:reduction} & \texttt{mem\_SC\_iff\_part} & \texttt{Partitions.lean}\\
 Prop.~\ref{prop:partbound} & \texttt{card\_SC\_le\_partitions} &
   \texttt{Partitions.lean}\\
+Prop.~\ref{prop:partbound} (vs.\ Chang--Hull) & \texttt{card\_SC\_lt\_changHull} &
+  \texttt{ChangHull.lean}\\
 Lema~\ref{lem:val} & \texttt{padicValNat\_choose\_prime} & \texttt{Injective.lean}\\
 Lema~\ref{lem:inj} & \texttt{bprod\_injective} & \texttt{Injective.lean}\\
 Prop.~\ref{prop:lower}, Cor.~\ref{cor:lower} & \texttt{card\_le\_card\_SC},
@@ -495,6 +499,10 @@ T.~C. Hull, Counting mountain-valley assignments for flat folds,
 \bibitem{ChangHull2011}
 E.~Chang y T.~C. Hull, The flat vertex fold sequences, manuscrito (2011),
 \url{http://origametry.net/papers/fvfsequence.pdf}.
+
+\bibitem{OEIS}
+OEIS Foundation Inc., The On-Line Encyclopedia of Integer Sequences, sucesión
+A156209, \url{https://oeis.org/A156209}.
 
 \bibitem{EGRS1975}
 P.~Erdős, R.~L. Graham, I.~Z. Ruzsa y E.~G. Straus, On the prime factors of

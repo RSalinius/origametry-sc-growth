@@ -28,7 +28,7 @@
 | **Main** | `SC_growth`: T1 ∧ T2. | **Formalizado.** `lake build` OK (18264 jobs), sin `sorry`; `#print axioms` = [propext, Classical.choice, Quot.sound]. |
 | R1 | C(2m+2, m+1) = 2·C(2m+1, m), es decir, f_a(m+1) = f_a(1)·f_b(m). | **Formalizado** (`cfac_false_succ`, `SCGrowth/Partitions.lean`; 2026-12-09). |
 | R2 | **Reducción:** SC(n) = { t_j·2^r·∏_{m∈S} C(2m+1,m) : j ≥ 1, r ≥ 0, j + r + ΣS = n }; el color a desaparece. | **Formalizado** (`mem_SC_iff_part`; 2026-12-09). Verificado numéricamente para n ≤ 40. |
-| R3 | \|SC(n)\| ≤ P(n) := Σ_{s<n} (n−s)·p(s), con p el número de particiones ordinarias. | **Formalizado** (`card_SC_le_partitions`; axiomas estándar; 2026-12-09). En papel: P(n) ≤ 2ⁿ−1 < (n+1)2^{n−2} para n ≥ 3, así que mejora a Chang–Hull para todo n ≥ 3. A menos de un factor 4 del valor real para n ≤ 53. |
+| R3 | \|SC(n)\| ≤ P(n) := Σ_{s<n} (n−s)·p(s), con p el número de particiones ordinarias. | **Formalizado** (`card_SC_le_partitions`; axiomas estándar; 2026-12-09). P(n) ≤ 2ⁿ−1 < (n+1)2^{n−2} para n ≥ 3: **formalizado** (`card_SC_lt_changHull`, `SCGrowth/ChangHull.lean`; 2026-12-09), así que mejora a Chang–Hull para todo n ≥ 3. A menos de un factor 4 del valor real para n ≤ 53. |
 | T3 | Versión fina: exp(c₁√(n/log n)) ≤ \|SC(n)\| ≤ exp((π√(2/3)+o(1))√n) ≈ exp(2,565√n), vía R3 + Hardy–Ramanujan. | Probado en papel salvo constantes (asintótica estándar de particiones). No formalizado. |
 
 **Conclusión:** |SC(n)| **no** crece exponencialmente. Es subexponencial y superpolinomial, del orden exp(Θ̃(√n)).
@@ -45,7 +45,8 @@
   - **Lo que no está descartado:** un conteo de dimensiones (exponentes de tamaño ~√n en ~√n/log n primos) permite exp(Θ(√n)).
   - Tras R2, la pregunta es sobre las relaciones multiplicativas entre 2^r, t_j y C(2m+1, m).
 - Q2 (resuelta 2026-12-08): Chang & Hull (2011, manuscrito, docs/fvfsequence.pdf) solo prueban Nₙ ≤ 3ⁿ⁻¹ y Nₙ ≤ (n+1)2ⁿ⁻² (su Thm 9), sospechan crecimiento exponencial y no dan cota inferior. Nuestro resultado es nuevo frente a ellos. Su Lema 7 es la identidad R1, pero solo la usan para quitar redundancia de la recursión.
-- Q3: ¿dónde se publicó Chang–Hull? El PDF no lo dice y O'Rourke (2026) no lo cita.
+- Q3: ¿dónde se publicó Chang–Hull? El PDF no lo dice, O'Rourke (2026) no lo cita y OEIS A156209 tampoco.
+- OEIS A156209 (Hull, 2009): 39 términos, coinciden con los nuestros; no tiene FORMULA ni cotas. Se podrían aportar: términos hasta n = 53, la cota P(n) y el resultado asintótico.
 
 ## Alcance de la formalización
 Se toma el Thm 5.30 como **definición** de SC(n). Formalizar C(α) y probar el Thm 5.30 (Diversion 5.5) sería una fase 2 opcional.
