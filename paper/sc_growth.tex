@@ -70,7 +70,10 @@ $(1+\varepsilon)^n$. Más precisamente, $\abs{\SC(n)}\le(2n+3)^{3\lfloor\sqrt n\
 $\abs{\SC(n)}$ está acotada inferiormente por el número de particiones de $n-1$ en
 partes de la forma $(p-1)/2$ con $p$ primo impar. La clave es reinterpretar la
 recurrencia de Hull para $\SC(n)$ como la imagen de un conjunto de particiones
-bicoloreadas por un producto de coeficientes binomiales. Ambas cotas, y el
+bicoloreadas por un producto de coeficientes binomiales; la identidad
+$\binom{2m+2}{m+1}=2\binom{2m+1}{m}$ reduce además el problema a particiones ordinarias
+y da $\abs{\SC(n)}\le\sum_{s<n}(n-s)\,p(s)$, que mejora la cota de Chang y Hull para
+todo $n\ge3$. Ambas cotas, y el
 teorema resultante, están verificados formalmente en Lean~4 con Mathlib.
 \end{abstract}
 
@@ -194,7 +197,51 @@ mismos es una suma de números de particiones bicoloreadas, que crecen como
 $\exp(O(\sqrt n))$; ésta es la razón de fondo por la que $\abs{\SC(n)}$ no puede
 ser exponencial. Las colisiones entre productos (por ejemplo
 $f_{\mathsf a}(1)f_{\mathsf b}(1)=2\cdot3=6=f_{\mathsf a}(2)$) hacen que
-$\abs{\SC(n)}$ sea bastante menor que el número de pares.
+$\abs{\SC(n)}$ sea bastante menor que el número de pares. La colisión de este ejemplo
+es un caso de una identidad general, que elimina por completo el segundo color.
+
+\begin{lemma}[Reducción a particiones ordinarias]\label{lem:reduction}
+Para todo $m\ge1$ se tiene $f_{\mathsf a}(m+1)=2\,f_{\mathsf b}(m)=f_{\mathsf a}(1)\,
+f_{\mathsf b}(m)$. En consecuencia, para todo $n\ge1$,
+\[
+  \SC(n)=\Bigl\{\,t_j\,2^{r}\prod_{m\in S}f_{\mathsf b}(m)\ :\
+  j+r+\textstyle\sum_{m\in S}m=n\Bigr\},
+\]
+donde $j\ge1$, $r\ge0$ y $S$ recorre los multiconjuntos finitos de enteros positivos.
+\end{lemma}
+
+\begin{proof}
+Por la fórmula de Pascal y la simetría
+$\binom{2m+1}{m+1}=\binom{2m+1}{m}$,
+$\binom{2m+2}{m+1}=\binom{2m+1}{m}+\binom{2m+1}{m+1}=2\binom{2m+1}{m}$. Así, en el
+Lema~\ref{lem:structure}, cada parte $(\mathsf a,m)$ con $m\ge2$ puede sustituirse
+por las partes $(\mathsf a,1)$ y $(\mathsf b,m-1)$ sin cambiar ni el producto ni el
+peso, y cada parte $(\mathsf a,1)$ aporta un factor $f_{\mathsf a}(1)=2$ y peso~$1$.
+Sea $r$ el número de partes de color $\mathsf a$ tras la sustitución y $S$ el
+multiconjunto de tamaños de las partes de color $\mathsf b$. Recíprocamente, todo
+triple $(j,r,S)$ proviene de la partición bicoloreada formada por $r$ partes
+$(\mathsf a,1)$ y las partes $(\mathsf b,m)$, $m\in S$.
+\end{proof}
+
+\begin{proposition}\label{prop:partbound}
+Sea $p(s)$ el número de particiones de $s$. Para todo $n\ge1$,
+\[
+  \abs{\SC(n)}\ \le\ P(n):=\sum_{s=0}^{n-1}(n-s)\,p(s).
+\]
+Además $P(n)\le 2^n-1<(n+1)2^{n-2}$ para $n\ge3$, de modo que esta cota mejora la
+de Chang y Hull~\cite{ChangHull2011} para todo $n\ge3$.
+\end{proposition}
+
+\begin{proof}
+Por el Lema~\ref{lem:reduction}, todo elemento de $\SC(n)$ queda determinado por
+$s=\sum_{m\in S}m\in\{0,\dots,n-1\}$, por $r\in\{0,\dots,n-s-1\}$ (entonces
+$j=n-s-r\ge1$) y por la partición $S$ de $s$: hay a lo sumo $(n-s)\,p(s)$ elecciones
+para cada $s$. Para la segunda afirmación, $p(0)=1$ y $p(s)\le2^{s-1}$ para $s\ge1$
+(toda partición es una composición), luego
+$P(n)\le n+\sum_{s=1}^{n-1}(n-s)2^{s-1}=n+(2^n-n-1)=2^n-1$, y
+$2^n-1<(n+1)2^{n-2}$ equivale a $4\cdot2^{n-2}-1<(n+1)2^{n-2}$, que vale para
+$n\ge3$.
+\end{proof}
 
 \section{Cota superior}
 
@@ -247,9 +294,9 @@ en cuanto $s\ge56/c$, es decir, para $n\ge(56/c)^4$.
 \begin{remark}
 La cota del Corolario~\ref{cor:upper} es elemental y, por eso, sólo mejora la cota
 $(n+1)2^{n-2}$ de Chang y Hull~\cite{ChangHull2011} a partir de $n\approx1180$; su
-interés es asintótico. La cota $\abs{\SC(n)}\le\sum_{s<n}p_2(s)$ de la
-Observación~\ref{rem:fine} es mucho mejor para $n$ pequeño: en $n=53$ vale
-$7.8\cdot10^{8}$, frente a $(n+1)2^{n-2}\approx1.2\cdot10^{17}$ y al valor real
+interés es asintótico. La cota $P(n)$ de la Proposición~\ref{prop:partbound} es mucho
+mejor para $n$ pequeño: en $n=53$ vale $1.1\cdot10^{7}$, frente a
+$(n+1)2^{n-2}\approx1.2\cdot10^{17}$ y al valor real
 $\abs{\SC(53)}\approx3.2\cdot10^{6}$.
 \end{remark}
 
@@ -323,17 +370,21 @@ Teorema~\ref{thm:main}.
 Las demostraciones anteriores son deliberadamente elementales para facilitar la
 formalización; con herramientas clásicas de particiones se obtiene más.
 \begin{enumerate}[label=\textup{(\roman*)}]
-\item Por el Lema~\ref{lem:structure},
-  $\abs{\SC(n)}\le\sum_{s<n}p_2(s)$, donde $p_2$ cuenta particiones bicoloreadas,
-  con función generatriz $\prod_{m\ge1}(1-x^m)^{-2}$. La asintótica de Meinardus da
-  $\log p_2(s)\sim 2\pi\sqrt{s/3}$, luego
-  $\log\abs{\SC(n)}\le\bigl(2\pi/\sqrt3+o(1)\bigr)\sqrt n$.
+\item Por la Proposición~\ref{prop:partbound}, $\abs{\SC(n)}\le P(n)\le n^2p(n)$, y la
+  fórmula de Hardy--Ramanujan $\log p(n)\sim\pi\sqrt{2n/3}$ da
+  $\log\abs{\SC(n)}\le\bigl(\pi\sqrt{2/3}+o(1)\bigr)\sqrt n\approx2.565\sqrt n$.
 \item El conjunto $A$ de la Proposición~\ref{prop:lower} tiene densidad
   $\asymp1/\log x$, y para particiones en conjuntos de ese tipo (como los primos) es
   clásico que $\log q_A(m)\asymp\sqrt{m/\log m}$. Así,
   $\log\abs{\SC(n)}\gg\sqrt{n/\log n}$.
+\item El método de la Proposición~\ref{prop:lower} no puede dar más: si cada tamaño de
+  parte $m$ de un conjunto $B$ tiene un primo ``propio'' que no divide a los factores de
+  los tamaños menores de $B$, esos primos son distintos y no superan $2m+1$, luego
+  $\abs{B\cap[1,K]}\le\pi(2K+1)=O(K/\log K)$. Romper la barrera
+  $\sqrt{n/\log n}$ requiere controlar las colisiones sin inyectividad total.
 \end{enumerate}
-Estas dos afirmaciones no están formalizadas.
+Las afirmaciones asintóticas (i) y (ii) no están formalizadas; la cota
+$\abs{\SC(n)}\le P(n)$ sí lo está.
 \end{remark}
 
 \section{Evidencia numérica}
@@ -341,38 +392,42 @@ Estas dos afirmaciones no están formalizadas.
 Calculamos $\abs{\SC(n)}$ directamente a partir del Teorema~\ref{thm:hull}, con
 aritmética entera exacta, hasta $n=53$. Los valores para $n\le15$ coinciden con la
 sucesión~\eqref{eq:seq} del libro. La Tabla~\ref{tab:data} compara $\abs{\SC(n)}$
-con la cota superior $B_2(n)=\sum_{s<n}p_2(s)$ y la cota inferior $q_A(n-1)$.
+con la cota superior $P(n)$ de la Proposición~\ref{prop:partbound} y la cota inferior
+$q_A(n-1)$. También verificamos numéricamente el Lema~\ref{lem:reduction} para
+$n\le40$.
 
 \begin{table}[ht]
 \centering
 \small
 \begin{tabular}{rrrrcc}
 \toprule
-$n$ & $q_A(n-1)$ & $\abs{\SC(n)}$ & $B_2(n)$ & $\log\abs{\SC(n)}/\sqrt n$ &
+$n$ & $q_A(n-1)$ & $\abs{\SC(n)}$ & $P(n)$ & $\log\abs{\SC(n)}/\sqrt n$ &
 $\abs{\SC(n)}/\abs{\SC(n-1)}$\\
 \midrule
-10 & 21 & 215 & 734 & 1.698 & 1.463\\
-15 & 74 & 1161 & 7567 & 1.822 & 1.364\\
-20 & 212 & 4764 & 55535 & 1.894 & 1.306\\
-30 & 1305 & 49667 & 1639418 & 1.974 & 1.239\\
-40 & 6009 & 352329 & 29325697 & 2.020 & 1.201\\
-50 & 23149 & 1954359 & 378855618 & 2.049 & 1.177\\
-53 & 33773 & 3151002 & 777571982 & 2.055 & 1.171\\
+10 & 21 & 215 & 284 & 1.698 & 1.463\\
+15 & 74 & 1161 & 1771 & 1.822 & 1.364\\
+20 & 212 & 4764 & 8266 & 1.894 & 1.306\\
+30 & 1305 & 49667 & 109350 & 1.974 & 1.239\\
+40 & 6009 & 352329 & 963320 & 2.020 & 1.201\\
+50 & 23149 & 1954359 & 6547151 & 2.049 & 1.177\\
+53 & 33773 & 3151002 & 11196539 & 2.055 & 1.171\\
 \bottomrule
 \end{tabular}
-\caption{Valores de $\abs{\SC(n)}$ y de las cotas de la
-Observación~\ref{rem:fine}.}\label{tab:data}
+\caption{Valores de $\abs{\SC(n)}$, de la cota superior $P(n)$ y de la cota inferior
+$q_A(n-1)$.}\label{tab:data}
 \end{table}
 
-El cociente $\abs{\SC(n)}/\abs{\SC(n-1)}$ decrece monótonamente hacia~$1$, como
-predice el Teorema~\ref{thm:main}, mientras que $\log\abs{\SC(n)}/\sqrt n$ crece
-lentamente y se mantiene muy por debajo de $2\pi/\sqrt3\approx3.628$.
+La cota $P(n)$ está a menos de un factor~$4$ del valor real en todo el rango. El
+cociente $\abs{\SC(n)}/\abs{\SC(n-1)}$ decrece monótonamente hacia~$1$, como predice
+el Teorema~\ref{thm:main}, mientras que $\log\abs{\SC(n)}/\sqrt n$ crece lentamente y
+se mantiene por debajo de $\pi\sqrt{2/3}\approx2.565$.
 
 \section{Formalización en Lean}\label{sec:lean}
 
 Todos los enunciados del Teorema~\ref{thm:main}, junto con los
-Lemas~\ref{lem:structure}, \ref{lem:val} y~\ref{lem:inj} y las
-Proposiciones~\ref{prop:upper} y~\ref{prop:lower}, están verificados en Lean~4
+Lemas~\ref{lem:structure}, \ref{lem:reduction}, \ref{lem:val} y~\ref{lem:inj} y las
+Proposiciones~\ref{prop:upper}, \ref{prop:partbound} (la cota
+$\abs{\SC(n)}\le P(n)$) y~\ref{prop:lower}, están verificados en Lean~4
 (v4.36.0) con Mathlib~\cite{mathlib}. El conjunto $\SC(n)$ se define en Lean siguiendo
 literalmente el Teorema~\ref{thm:hull}. El enunciado final es:
 
@@ -394,6 +449,9 @@ resultados y archivos es:
 Resultado & Nombre en Lean & Archivo\\
 \midrule
 Lema~\ref{lem:structure} & \texttt{mem\_SC\_iff} & \texttt{Defs.lean}\\
+Lema~\ref{lem:reduction} & \texttt{mem\_SC\_iff\_part} & \texttt{Partitions.lean}\\
+Prop.~\ref{prop:partbound} & \texttt{card\_SC\_le\_partitions} &
+  \texttt{Partitions.lean}\\
 Lema~\ref{lem:val} & \texttt{padicValNat\_choose\_prime} & \texttt{Injective.lean}\\
 Lema~\ref{lem:inj} & \texttt{bprod\_injective} & \texttt{Injective.lean}\\
 Prop.~\ref{prop:lower}, Cor.~\ref{cor:lower} & \texttt{card\_le\_card\_SC},
@@ -412,11 +470,13 @@ Teorema~\ref{thm:main} & \texttt{SC\_growth} & \texttt{Main.lean}\\
 \section{Preguntas abiertas}
 
 \begin{enumerate}[label=\textup{(\arabic*)}]
-\item ¿Existe $\lim_{n\to\infty}\log\abs{\SC(n)}/\sqrt n$? Si existe, ¿cuánto
-  vale? ¿O el orden correcto es $\sqrt{n/\log n}$ multiplicado por otro factor? La
-  respuesta depende de cuántas colisiones hay entre productos de coeficientes
-  binomiales centrales, es decir, de las relaciones multiplicativas entre los números
-  $\binom{2m}{m}$ y $\binom{2m+1}{m}$.
+\item Sabemos que $\sqrt{n/\log n}\ll\log\abs{\SC(n)}\le(2.565+o(1))\sqrt n$.
+  Conjeturamos que $\log\abs{\SC(n)}\sim c\sqrt n$ para alguna constante
+  $0<c\le\pi\sqrt{2/3}$; los datos dan $\log\abs{\SC(n)}/\sqrt n\approx2.05$ en $n=53$.
+  Por el Lema~\ref{lem:reduction}, la pregunta se reduce a las relaciones
+  multiplicativas entre las potencias de~$2$, los términos $t_j$ y los números
+  $\binom{2m+1}{m}$; por la Observación~\ref{rem:fine}(iii), una cota inferior de
+  orden $\exp(c\sqrt n)$ exige un argumento que no sea de primos propios.
 \item Formalizar la conexión entre $C(\alpha)$ y la recurrencia de
   Hull~\cite[Thm.~5.28 y 5.30]{HullBook}, de modo que la formalización hable
   directamente de vértices planos plegables y no de la recurrencia.

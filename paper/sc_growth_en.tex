@@ -69,7 +69,10 @@ precisely, $\abs{\SC(n)}\le(2n+3)^{3\lfloor\sqrt n\rfloor+4}$, and $\abs{\SC(n)}
 bounded below by the number of partitions of $n-1$ into parts of the form $(p-1)/2$
 with $p$ an odd prime. The key idea is to reinterpret Hull's recursion for $\SC(n)$
 as the image of a set of two-coloured partitions under a product of binomial
-coefficients. Both bounds, and the resulting theorem, are formally verified in
+coefficients; the identity $\binom{2m+2}{m+1}=2\binom{2m+1}{m}$ further reduces the
+problem to ordinary partitions and gives $\abs{\SC(n)}\le\sum_{s<n}(n-s)\,p(s)$, which
+improves Chang and Hull's bound for all $n\ge3$. Both bounds, and the resulting
+theorem, are formally verified in
 Lean~4 with Mathlib.
 \end{abstract}
 
@@ -187,7 +190,50 @@ $(j,s)\mapsto t_jF(s)$ over pairs with $j+\wt(s)=n$. The number of such pairs is
 sum of numbers of two-coloured partitions, which grow like $\exp(O(\sqrt n))$; this is
 the underlying reason why $\abs{\SC(n)}$ cannot be exponential. Collisions between
 products (for instance $f_{\mathsf a}(1)f_{\mathsf b}(1)=2\cdot3=6=f_{\mathsf a}(2)$)
-make $\abs{\SC(n)}$ considerably smaller than the number of pairs.
+make $\abs{\SC(n)}$ considerably smaller than the number of pairs. The collision in
+this example is an instance of a general identity, which removes the second colour
+altogether.
+
+\begin{lemma}[Reduction to ordinary partitions]\label{lem:reduction}
+For every $m\ge1$ we have $f_{\mathsf a}(m+1)=2\,f_{\mathsf b}(m)=f_{\mathsf a}(1)\,
+f_{\mathsf b}(m)$. Consequently, for every $n\ge1$,
+\[
+  \SC(n)=\Bigl\{\,t_j\,2^{r}\prod_{m\in S}f_{\mathsf b}(m)\ :\
+  j+r+\textstyle\sum_{m\in S}m=n\Bigr\},
+\]
+where $j\ge1$, $r\ge0$ and $S$ ranges over finite multisets of positive integers.
+\end{lemma}
+
+\begin{proof}
+By Pascal's rule and the symmetry $\binom{2m+1}{m+1}=\binom{2m+1}{m}$,
+$\binom{2m+2}{m+1}=\binom{2m+1}{m}+\binom{2m+1}{m+1}=2\binom{2m+1}{m}$. Hence, in
+Lemma~\ref{lem:structure}, each part $(\mathsf a,m)$ with $m\ge2$ can be replaced by the
+parts $(\mathsf a,1)$ and $(\mathsf b,m-1)$ without changing the product or the weight,
+and each part $(\mathsf a,1)$ contributes a factor $f_{\mathsf a}(1)=2$ and weight~$1$.
+Let $r$ be the number of parts of colour $\mathsf a$ after the replacement and $S$ the
+multiset of sizes of the parts of colour $\mathsf b$. Conversely, every triple
+$(j,r,S)$ comes from the two-coloured partition consisting of $r$ parts
+$(\mathsf a,1)$ and the parts $(\mathsf b,m)$, $m\in S$.
+\end{proof}
+
+\begin{proposition}\label{prop:partbound}
+Let $p(s)$ be the number of partitions of $s$. For every $n\ge1$,
+\[
+  \abs{\SC(n)}\ \le\ P(n):=\sum_{s=0}^{n-1}(n-s)\,p(s).
+\]
+Moreover $P(n)\le 2^n-1<(n+1)2^{n-2}$ for $n\ge3$, so this bound improves Chang and
+Hull's~\cite{ChangHull2011} for every $n\ge3$.
+\end{proposition}
+
+\begin{proof}
+By Lemma~\ref{lem:reduction}, every element of $\SC(n)$ is determined by
+$s=\sum_{m\in S}m\in\{0,\dots,n-1\}$, by $r\in\{0,\dots,n-s-1\}$ (then
+$j=n-s-r\ge1$) and by the partition $S$ of $s$: there are at most $(n-s)\,p(s)$
+choices for each $s$. For the second claim, $p(0)=1$ and $p(s)\le2^{s-1}$ for $s\ge1$
+(every partition is a composition), so
+$P(n)\le n+\sum_{s=1}^{n-1}(n-s)2^{s-1}=n+(2^n-n-1)=2^n-1$, and $2^n-1<(n+1)2^{n-2}$
+is equivalent to $4\cdot2^{n-2}-1<(n+1)2^{n-2}$, which holds for $n\ge3$.
+\end{proof}
 
 \section{Upper bound}
 
@@ -239,9 +285,8 @@ as soon as $s\ge56/c$, i.e.\ for $n\ge(56/c)^4$.
 \begin{remark}
 The bound of Corollary~\ref{cor:upper} is elementary, and therefore improves Chang and
 Hull's bound $(n+1)2^{n-2}$~\cite{ChangHull2011} only from $n\approx1180$ on; its
-interest is asymptotic. The bound $\abs{\SC(n)}\le\sum_{s<n}p_2(s)$ of
-Remark~\ref{rem:fine} is much better for small $n$: at $n=53$ it equals
-$7.8\cdot10^{8}$, against $(n+1)2^{n-2}\approx1.2\cdot10^{17}$ and the true value
+interest is asymptotic. The bound $P(n)$ of Proposition~\ref{prop:partbound} is much
+better for small $n$: at $n=53$ it equals $1.1\cdot10^{7}$, against $(n+1)2^{n-2}\approx1.2\cdot10^{17}$ and the true value
 $\abs{\SC(53)}\approx3.2\cdot10^{6}$.
 \end{remark}
 
@@ -313,16 +358,20 @@ Corollaries~\ref{cor:upper} and~\ref{cor:lower} prove Theorem~\ref{thm:main}.
 The proofs above are deliberately elementary to ease formalization; classical
 partition tools give more.
 \begin{enumerate}[label=\textup{(\roman*)}]
-\item By Lemma~\ref{lem:structure}, $\abs{\SC(n)}\le\sum_{s<n}p_2(s)$, where $p_2$
-  counts two-coloured partitions, with generating function
-  $\prod_{m\ge1}(1-x^m)^{-2}$. Meinardus' asymptotics give
-  $\log p_2(s)\sim 2\pi\sqrt{s/3}$, hence
-  $\log\abs{\SC(n)}\le\bigl(2\pi/\sqrt3+o(1)\bigr)\sqrt n$.
+\item By Proposition~\ref{prop:partbound}, $\abs{\SC(n)}\le P(n)\le n^2p(n)$, and the
+  Hardy--Ramanujan formula $\log p(n)\sim\pi\sqrt{2n/3}$ gives
+  $\log\abs{\SC(n)}\le\bigl(\pi\sqrt{2/3}+o(1)\bigr)\sqrt n\approx2.565\sqrt n$.
 \item The set $A$ of Proposition~\ref{prop:lower} has density $\asymp1/\log x$, and
   for partitions into sets of this kind (such as the primes) it is classical that
   $\log q_A(m)\asymp\sqrt{m/\log m}$. Hence $\log\abs{\SC(n)}\gg\sqrt{n/\log n}$.
+\item The method of Proposition~\ref{prop:lower} cannot give more: if every part size
+  $m$ in a set $B$ has an ``own'' prime that does not divide the factors of the smaller
+  sizes in $B$, these primes are distinct and at most $2m+1$, so
+  $\abs{B\cap[1,K]}\le\pi(2K+1)=O(K/\log K)$. Breaking the $\sqrt{n/\log n}$ barrier
+  requires controlling collisions without full injectivity.
 \end{enumerate}
-These two statements are not formalized.
+The asymptotic statements (i) and (ii) are not formalized; the bound
+$\abs{\SC(n)}\le P(n)$ is.
 \end{remark}
 
 \section{Numerical evidence}
@@ -330,38 +379,41 @@ These two statements are not formalized.
 We computed $\abs{\SC(n)}$ directly from Theorem~\ref{thm:hull}, in exact integer
 arithmetic, up to $n=53$. The values for $n\le15$ agree with the
 sequence~\eqref{eq:seq} in the book. Table~\ref{tab:data} compares $\abs{\SC(n)}$ with
-the upper bound $B_2(n)=\sum_{s<n}p_2(s)$ and the lower bound $q_A(n-1)$.
+the upper bound $P(n)$ of Proposition~\ref{prop:partbound} and the lower bound
+$q_A(n-1)$. We also checked Lemma~\ref{lem:reduction} numerically for $n\le40$.
 
 \begin{table}[ht]
 \centering
 \small
 \begin{tabular}{rrrrcc}
 \toprule
-$n$ & $q_A(n-1)$ & $\abs{\SC(n)}$ & $B_2(n)$ & $\log\abs{\SC(n)}/\sqrt n$ &
+$n$ & $q_A(n-1)$ & $\abs{\SC(n)}$ & $P(n)$ & $\log\abs{\SC(n)}/\sqrt n$ &
 $\abs{\SC(n)}/\abs{\SC(n-1)}$\\
 \midrule
-10 & 21 & 215 & 734 & 1.698 & 1.463\\
-15 & 74 & 1161 & 7567 & 1.822 & 1.364\\
-20 & 212 & 4764 & 55535 & 1.894 & 1.306\\
-30 & 1305 & 49667 & 1639418 & 1.974 & 1.239\\
-40 & 6009 & 352329 & 29325697 & 2.020 & 1.201\\
-50 & 23149 & 1954359 & 378855618 & 2.049 & 1.177\\
-53 & 33773 & 3151002 & 777571982 & 2.055 & 1.171\\
+10 & 21 & 215 & 284 & 1.698 & 1.463\\
+15 & 74 & 1161 & 1771 & 1.822 & 1.364\\
+20 & 212 & 4764 & 8266 & 1.894 & 1.306\\
+30 & 1305 & 49667 & 109350 & 1.974 & 1.239\\
+40 & 6009 & 352329 & 963320 & 2.020 & 1.201\\
+50 & 23149 & 1954359 & 6547151 & 2.049 & 1.177\\
+53 & 33773 & 3151002 & 11196539 & 2.055 & 1.171\\
 \bottomrule
 \end{tabular}
-\caption{Values of $\abs{\SC(n)}$ and of the bounds in
-Remark~\ref{rem:fine}.}\label{tab:data}
+\caption{Values of $\abs{\SC(n)}$, of the upper bound $P(n)$ and of the lower bound
+$q_A(n-1)$.}\label{tab:data}
 \end{table}
 
-The ratio $\abs{\SC(n)}/\abs{\SC(n-1)}$ decreases monotonically towards~$1$, as
+The bound $P(n)$ is within a factor~$4$ of the true value throughout this range. The
+ratio $\abs{\SC(n)}/\abs{\SC(n-1)}$ decreases monotonically towards~$1$, as
 Theorem~\ref{thm:main} predicts, while $\log\abs{\SC(n)}/\sqrt n$ grows slowly and
-stays well below $2\pi/\sqrt3\approx3.628$.
+stays below $\pi\sqrt{2/3}\approx2.565$.
 
 \section{Formalization in Lean}\label{sec:lean}
 
 All statements of Theorem~\ref{thm:main}, together with Lemmas~\ref{lem:structure},
-\ref{lem:val} and~\ref{lem:inj} and Propositions~\ref{prop:upper}
-and~\ref{prop:lower}, are verified in Lean~4 (v4.36.0) with
+\ref{lem:reduction}, \ref{lem:val} and~\ref{lem:inj} and Propositions~\ref{prop:upper},
+\ref{prop:partbound} (the bound $\abs{\SC(n)}\le P(n)$) and~\ref{prop:lower}, are
+verified in Lean~4 (v4.36.0) with
 Mathlib~\cite{mathlib}. The set $\SC(n)$ is defined in Lean literally following
 Theorem~\ref{thm:hull}. The final statement is:
 
@@ -382,6 +434,9 @@ depends only on the standard axioms \texttt{propext}, \texttt{Classical.choice} 
 Result & Lean name & File\\
 \midrule
 Lemma~\ref{lem:structure} & \texttt{mem\_SC\_iff} & \texttt{Defs.lean}\\
+Lemma~\ref{lem:reduction} & \texttt{mem\_SC\_iff\_part} & \texttt{Partitions.lean}\\
+Prop.~\ref{prop:partbound} & \texttt{card\_SC\_le\_partitions} &
+  \texttt{Partitions.lean}\\
 Lemma~\ref{lem:val} & \texttt{padicValNat\_choose\_prime} & \texttt{Injective.lean}\\
 Lemma~\ref{lem:inj} & \texttt{bprod\_injective} & \texttt{Injective.lean}\\
 Prop.~\ref{prop:lower}, Cor.~\ref{cor:lower} & \texttt{card\_le\_card\_SC},
@@ -400,11 +455,13 @@ Theorem~\ref{thm:main} & \texttt{SC\_growth} & \texttt{Main.lean}\\
 \section{Open questions}
 
 \begin{enumerate}[label=\textup{(\arabic*)}]
-\item Does $\lim_{n\to\infty}\log\abs{\SC(n)}/\sqrt n$ exist, and if so, what is it?
-  Or is the correct order $\sqrt{n/\log n}$ times some other factor? The answer
-  depends on how many collisions occur among products of central binomial
-  coefficients, that is, on the multiplicative relations among the numbers
-  $\binom{2m}{m}$ and $\binom{2m+1}{m}$.
+\item We know that $\sqrt{n/\log n}\ll\log\abs{\SC(n)}\le(2.565+o(1))\sqrt n$. We
+  conjecture that $\log\abs{\SC(n)}\sim c\sqrt n$ for some constant
+  $0<c\le\pi\sqrt{2/3}$; the data give $\log\abs{\SC(n)}/\sqrt n\approx2.05$ at $n=53$.
+  By Lemma~\ref{lem:reduction}, the question reduces to the multiplicative relations
+  among the powers of~$2$, the terms $t_j$ and the numbers $\binom{2m+1}{m}$; by
+  Remark~\ref{rem:fine}(iii), a lower bound of order $\exp(c\sqrt n)$ requires an
+  argument that is not based on own primes.
 \item Formalize the connection between $C(\alpha)$ and Hull's
   recursion~\cite[Thms.~5.28 and 5.30]{HullBook}, so that the formalization speaks
   directly about flat-foldable vertices rather than about the recursion.
