@@ -43,6 +43,9 @@
 \newtheorem{remark}[theorem]{Remark}
 
 \newcommand{\SC}{\mathrm{SC}}
+\newcommand{\SCrec}{\mathrm{SC}_{\mathrm{rec}}}
+\theoremstyle{plain}
+\newtheorem{fact}[theorem]{Fact}
 \newcommand{\abs}[1]{\left\lvert #1 \right\rvert}
 \DeclareMathOperator{\wt}{wt}
 
@@ -60,20 +63,22 @@ For a flat-foldable vertex of degree $2n$ with sector angles
 $\alpha=(\alpha_0,\dots,\alpha_{2n-1})$, let $C(\alpha)$ be the number of valid
 mountain-valley assignments, and let $\SC(n)$ be the set of values taken by
 $C(\alpha)$. Open Problem~5.1 of T.~C.~Hull's book \emph{Origametry} asks for the
-asymptotic behaviour of $\abs{\SC(n)}$. The best known bound,
-$\abs{\SC(n)}\le(n+1)2^{n-2}$ due to Chang and Hull, is exponential, and both they and
-the book suggest that the sequence \emph{appears} to grow exponentially. We show that
-it does not: $\abs{\SC(n)}$ grows
-faster than any polynomial and slower than any exponential $(1+\varepsilon)^n$. More
+asymptotic behaviour of $\abs{\SC(n)}$, a sequence that, according to the book,
+\emph{appears} to grow exponentially. We show that it does not: $\abs{\SC(n)}$ grows
+faster than any polynomial and slower than any exponential $(1+\varepsilon)^n$. The
+only geometric input is Hull's recursion for $C(\alpha)$ on blocks of equal angles
+(Theorems~5.26 and~5.28 of the book, applied to vertices on cones): from it we prove
+Hull's description of $\SC(n)$ (Theorem~5.30 of the book, left there as an exercise),
+and the rest of the argument is combinatorial. More
 precisely, $\abs{\SC(n)}\le(2n+3)^{3\lfloor\sqrt n\rfloor+4}$, and $\abs{\SC(n)}$ is
 bounded below by the number of partitions of $n-1$ into parts of the form $(p-1)/2$
 with $p$ an odd prime. The key idea is to reinterpret Hull's recursion for $\SC(n)$
 as the image of a set of two-coloured partitions under a product of binomial
 coefficients; the identity $\binom{2m+2}{m+1}=2\binom{2m+1}{m}$ further reduces the
 problem to ordinary partitions and gives $\abs{\SC(n)}\le\sum_{s<n}(n-s)\,p(s)$, which
-improves Chang and Hull's bound for all $n\ge3$. Both bounds, and the resulting
-theorem, are formally verified in
-Lean~4 with Mathlib.
+improves, for all $n\ge3$, the bound $(n+1)2^{n-2}$ from an unpublished manuscript of
+Chang and Hull. The combinatorial part (all statements about the recursively defined
+set) is formally verified in Lean~4 with Mathlib.
 \end{abstract}
 
 \maketitle
@@ -109,15 +114,12 @@ growth appears to be exponential. The corresponding open problem is:
 What is the asymptotic nature of the sequence $\abs{\SC(n)}$?
 \end{question}
 
-Chang and Hull~\cite{ChangHull2011}, who introduced $\SC(n)$ and computed the
-sequence~\eqref{eq:seq}, proved the upper bounds $\abs{\SC(n)}\le3^{n-1}$ and, by
-removing part of the redundancy in the recursion, $\abs{\SC(n)}\le(n+1)2^{n-2}$. They
-remarked that this exponential bound \emph{makes one suspect} that the sequence is
-exponential as well, and noted that a lower bound appeared to be more difficult; they
-gave none. They also suggested that the prime factorization of $\binom{2n}{n}$,
-studied by Erdős, Graham, Ruzsa and Straus~\cite{EGRS1975}, might help to control the
-repetitions. Our result refutes the suspicion of exponential growth and gives the
-first lower bound, which relies precisely on prime factors of binomial coefficients.
+In an unpublished manuscript~\cite{ChangHull2011}, Chang and Hull introduced $\SC(n)$,
+computed the sequence~\eqref{eq:seq} from the recursion, and proved the upper bounds
+$\abs{\SC(n)}\le3^{n-1}$ and $\abs{\SC(n)}\le(n+1)2^{n-2}$. They gave no lower bound,
+and suggested that the prime factorization of $\binom{2n}{n}$, studied by Erdős,
+Graham, Ruzsa and Straus~\cite{EGRS1975}, might help to control the repetitions in the
+recursion. Our lower bound relies precisely on prime factors of binomial coefficients.
 
 \subsection*{Main result}
 
@@ -132,28 +134,33 @@ first lower bound, which relies precisely on prime factors of binomial coefficie
 \end{enumerate}
 \end{theorem}
 
-Both parts are formalized in Lean~4 (theorem \texttt{SCGrowth.SC\_growth}; see
-Section~\ref{sec:lean}). In Remark~\ref{rem:fine} we explain how the same ideas give
-$\log\abs{\SC(n)}=O(\sqrt n)$ and a lower bound of order
-$\exp\bigl(c\sqrt{n/\log n}\bigr)$.
+Theorem~\ref{thm:main} is a statement about the geometric $\SC(n)$. Its proof has two
+parts. The geometric part is Theorem~\ref{thm:geom}: $\SC(n)$ equals the recursively
+defined set $\SCrec(n)$, assuming only Hull's published Fact~\ref{fact:hull}. The
+combinatorial part is the same statement for $\SCrec(n)$, which is formalized in
+Lean~4 (theorem \texttt{SCGrowth.SC\_growth}; see Section~\ref{sec:lean}). We also show
+(Proposition~\ref{prop:qA} and Remark~\ref{rem:fine}) that
+$\exp\bigl(c\sqrt{n/\log n}\bigr)\le\abs{\SC(n)}\le\exp\bigl((2.565+o(1))\sqrt n\bigr)$.
 
 \section{Hull's recursion as a set of products}
 
-Our starting point is the recursive description of $\SC(n)$ given in the book. For
-an integer $k$ and a set $S\subseteq\mathbb{N}$ we write $k\cdot S=\{ks : s\in S\}$.
+The book~\cite[Thm.~5.30]{HullBook} describes $\SC(n)$ by a recursion, whose proof is
+left there as an exercise (Diversion~5.5). We first study the set defined by that
+recursion, and in Section~\ref{sec:geom} we prove that it equals the geometric
+$\SC(n)$. For an integer $k$ and a set $S\subseteq\mathbb{N}$ we write
+$k\cdot S=\{ks : s\in S\}$.
 
-\begin{theorem}[{Hull~\cite[Thm.~5.30]{HullBook}}]\label{thm:hull}
-$\SC(1)=\{2\}$ and, for $n\ge2$,
+\begin{definition}\label{def:rec}
+Let $\SCrec(1)=\{2\}$ and, for $n\ge2$,
 \[
-  \SC(n)=\Biggl(\,\bigcup_{k=1}^{n-1}\Bigl(\tbinom{2n-2k}{n-k}\cdot\SC(k)\ \cup\
-  \tbinom{2n-2k+1}{n-k}\cdot\SC(k)\Bigr)\Biggr)\cup\Bigl\{2\tbinom{2n}{n-1}\Bigr\}.
+  \SCrec(n)=\Biggl(\,\bigcup_{k=1}^{n-1}\Bigl(\tbinom{2n-2k}{n-k}\cdot\SCrec(k)\ \cup\
+  \tbinom{2n-2k+1}{n-k}\cdot\SCrec(k)\Bigr)\Biggr)\cup\Bigl\{2\tbinom{2n}{n-1}\Bigr\}.
 \]
-\end{theorem}
+\end{definition}
 
-Theorem~\ref{thm:hull} comes from Hull's recursion for $C(\alpha)$ on blocks of equal
-angles that are local minima~\cite[Thm.~5.28]{HullBook}; its proof is left there as
-an exercise (Diversion~5.5). \textbf{Throughout, and in the formalization, we take
-Theorem~\ref{thm:hull} as the definition of $\SC(n)$.}
+Hull's Theorem~5.30 is the statement $\SC(n)=\SCrec(n)$; we prove it as
+Theorem~\ref{thm:geom}. The Lean formalization (Section~\ref{sec:lean}) is about
+$\SCrec(n)$.
 
 \begin{definition}
 For $m\ge1$ and a colour $c\in\{\mathsf a,\mathsf b\}$ define the \emph{factor}
@@ -169,29 +176,29 @@ and its product is $F(s)=\prod_{(c,m)\in s}f_c(m)$.
 \begin{lemma}[Structure]\label{lem:structure}
 For every $n\ge1$,
 \[
-  \SC(n)=\bigl\{\,t_j\cdot F(s)\ :\ j\ge1,\ s \text{ a two-coloured partition},\
+  \SCrec(n)=\bigl\{\,t_j\cdot F(s)\ :\ j\ge1,\ s \text{ a two-coloured partition},\
   j+\wt(s)=n\,\bigr\}.
 \]
 \end{lemma}
 
 \begin{proof}
-Strong induction on $n$. If $x\in\SC(n)$, then by Theorem~\ref{thm:hull} either
+Strong induction on $n$. If $x\in\SCrec(n)$, then by Definition~\ref{def:rec} either
 $x=t_n$ (take $j=n$, $s=\emptyset$), or $x=f_c(n-k)\,y$ with $1\le k<n$ and
-$y\in\SC(k)$. By the induction hypothesis $y=t_jF(s)$ with $j+\wt(s)=k$, and then
+$y\in\SCrec(k)$. By the induction hypothesis $y=t_jF(s)$ with $j+\wt(s)=k$, and then
 $x=t_jF(s')$ with $s'=s+\{(c,n-k)\}$, which has weight $n-j$.
 
 Conversely, let $x=t_jF(s)$ with $j+\wt(s)=n$. If $s=\emptyset$ then $j=n$ and
-$x=t_n\in\SC(n)$. Otherwise pick $(c,m)\in s$, write $s=s'+\{(c,m)\}$ and set
+$x=t_n\in\SCrec(n)$. Otherwise pick $(c,m)\in s$, write $s=s'+\{(c,m)\}$ and set
 $k=n-m$; since $m\ge1$ and $j\ge1$ we have $1\le k<n$ and $j+\wt(s')=k$. By induction
-$t_jF(s')\in\SC(k)$, hence $x=f_c(n-k)\,t_jF(s')\in\SC(n)$.
+$t_jF(s')\in\SCrec(k)$, hence $x=f_c(n-k)\,t_jF(s')\in\SCrec(n)$.
 \end{proof}
 
-Thus $\abs{\SC(n)}$ is the number of \emph{distinct values} of the map
+Thus $\abs{\SCrec(n)}$ is the number of \emph{distinct values} of the map
 $(j,s)\mapsto t_jF(s)$ over pairs with $j+\wt(s)=n$. The number of such pairs is a
 sum of numbers of two-coloured partitions, which grow like $\exp(O(\sqrt n))$; this is
-the underlying reason why $\abs{\SC(n)}$ cannot be exponential. Collisions between
+the underlying reason why $\abs{\SCrec(n)}$ cannot be exponential. Collisions between
 products (for instance $f_{\mathsf a}(1)f_{\mathsf b}(1)=2\cdot3=6=f_{\mathsf a}(2)$)
-make $\abs{\SC(n)}$ considerably smaller than the number of pairs. The collision in
+make $\abs{\SCrec(n)}$ considerably smaller than the number of pairs. The collision in
 this example is an instance of a general identity, which removes the second colour
 altogether.
 
@@ -199,7 +206,7 @@ altogether.
 For every $m\ge1$ we have $f_{\mathsf a}(m+1)=2\,f_{\mathsf b}(m)=f_{\mathsf a}(1)\,
 f_{\mathsf b}(m)$. Consequently, for every $n\ge1$,
 \[
-  \SC(n)=\Bigl\{\,t_j\,2^{r}\prod_{m\in S}f_{\mathsf b}(m)\ :\
+  \SCrec(n)=\Bigl\{\,t_j\,2^{r}\prod_{m\in S}f_{\mathsf b}(m)\ :\
   j+r+\textstyle\sum_{m\in S}m=n\Bigr\},
 \]
 where $j\ge1$, $r\ge0$ and $S$ ranges over finite multisets of positive integers.
@@ -216,6 +223,124 @@ multiset of sizes of the parts of colour $\mathsf b$. Conversely, every triple
 $(j,r,S)$ comes from the two-coloured partition consisting of $r$ parts
 $(\mathsf a,1)$ and the parts $(\mathsf b,m)$, $m\in S$.
 \end{proof}
+
+\subsection{The recursion describes the geometric $\SC(n)$}\label{sec:geom}
+
+A \emph{flat vertex fold of degree $2n$} is described by its cyclic sequence of sector
+angles $(\alpha_0,\dots,\alpha_{2n-1})$: positive reals with
+$\alpha_0-\alpha_1+\alpha_2-\dots-\alpha_{2n-1}=0$ (Kawasaki's condition). On flat
+paper $\sum\alpha_i=2\pi$; on a cone the sum is the cone angle. Indices are taken
+modulo $2n$. The only geometric input we use is the following.
+
+\begin{fact}[Hull]\label{fact:hull}
+Let $\alpha$ be a flat vertex fold of degree $2n\ge2$, on flat paper or on a cone.
+\begin{enumerate}[label=\textup{(\roman*)}]
+\item If all the angles are equal, then $C(\alpha)=2\binom{2n}{n-1}$. In particular
+  $C(\alpha)=2$ when $n=1$.
+\item If $\alpha_i=\alpha_{i+1}=\dots=\alpha_{i+k}$, $\alpha_{i-1}>\alpha_i$ and
+  $\alpha_{i+k+1}>\alpha_{i+k}$, then for $k$ even
+  \[
+    C(\alpha)=\tbinom{k+2}{(k+2)/2}\,C(\alpha_0,\dots,\alpha_{i-2},\
+      \alpha_{i-1}-\alpha_i+\alpha_{i+k+1},\ \alpha_{i+k+2},\dots,\alpha_{2n-1}),
+  \]
+  and for $k$ odd
+  \[
+    C(\alpha)=\tbinom{k+2}{(k+1)/2}\,C(\alpha_0,\dots,\alpha_{i-1},\
+      \alpha_{i+k+1},\dots,\alpha_{2n-1}).
+  \]
+\end{enumerate}
+\end{fact}
+
+Part (i) is the equality case of~\cite[Thm.~5.26]{HullBook} and part (ii)
+is~\cite[Thm.~5.28]{HullBook}, both originally due to Hull~\cite{Hull2003}. The book
+states them for flat vertex folds. Its proof of Theorem~5.26 is an induction in which the
+paper is allowed to be a cone, because folding the creases around a block turns the
+paper into a cone. Its proof of Theorem~5.28 is local: it only fuses the layers around
+the block, so it applies verbatim on a cone. The cone version is stated explicitly by
+Chang and Hull~\cite[Thms.~4 and 5]{ChangHull2011}, attributed to~\cite{Hull2003}. We
+need Fact~\ref{fact:hull} in this generality, since the reduced vertex in (ii) lives
+on a cone.
+
+\begin{theorem}[Hull's Theorem~5.30]\label{thm:geom}
+For every $n\ge1$, $\SC(n)=\SCrec(n)$.
+\end{theorem}
+
+\begin{proof}
+\emph{The inclusion $\subseteq$.} We prove, by strong induction on $n$, that
+$C(\alpha)\in\SCrec(n)$ for every flat vertex fold $\alpha$ of degree $2n$ on flat paper
+or on a cone. If all the angles are equal, then $C(\alpha)=t_n\in\SCrec(n)$ by
+Fact~\ref{fact:hull}(i) and Lemma~\ref{lem:structure} (with $j=n$, $s=\emptyset$).
+This covers $n=1$, since Kawasaki's condition forces $\alpha_0=\alpha_1$.
+
+Otherwise let $\mu=\min_i\alpha_i$ and choose a maximal cyclic run
+$\alpha_i=\dots=\alpha_{i+k}=\mu$. It is not the whole cycle, so by maximality and
+minimality both flanking angles $\alpha_{i-1},\alpha_{i+k+1}$ are strictly larger
+than~$\mu$. The two flanking angles are distinct, that is, $k\le2n-3$. Indeed, if
+$k=2n-2$, the run has $2n-1$ angles and only $\alpha_{i-1}$ is left. The run
+contributes $\mp\mu$ to the alternating sum and $\alpha_{i-1}$ contributes
+$\pm\alpha_{i-1}$, so Kawasaki's condition gives $\alpha_{i-1}=\mu$, a contradiction.
+\begin{itemize}
+\item If $k$ is even, write $k+2=2m$. Then $k\le2n-4$, so $1\le m\le n-1$.
+  Fact~\ref{fact:hull}(ii) gives $C(\alpha)=\binom{2m}{m}C(\alpha')=f_{\mathsf a}(m)\,
+  C(\alpha')$, where $\alpha'$ has degree $2(n-m)$. Its new angle
+  $\alpha_{i-1}-\mu+\alpha_{i+k+1}$ is positive. The $k+3$ removed angles contribute
+  $\pm(\alpha_{i-1}-\mu+\alpha_{i+k+1})$ to the alternating sum (the run has odd
+  length $k+1$), which is exactly the contribution of the new angle. Hence $\alpha'$
+  satisfies Kawasaki's condition and is a flat vertex fold on a cone.
+\item If $k$ is odd, write $k+1=2m$. Then $1\le m\le n-1$, and
+  Fact~\ref{fact:hull}(ii) gives $C(\alpha)=\binom{2m+1}{m}C(\alpha')=
+  f_{\mathsf b}(m)\,C(\alpha')$, where $\alpha'$ is obtained by deleting the run. The
+  run has even length, so it contributes $0$ to the alternating sum, and the angles after
+  it keep their signs. Hence $\alpha'$ is a flat vertex fold of degree $2(n-m)$ on a
+  cone.
+\end{itemize}
+In both cases $C(\alpha')\in\SCrec(n-m)$ by induction, so $C(\alpha)\in
+f_c(m)\cdot\SCrec(n-m)$. This set is one of the terms of the union in
+Definition~\ref{def:rec} (take the index $k=n-m$ there). Hence $C(\alpha)\in\SCrec(n)$.
+
+\emph{The inclusion $\supseteq$.} By Lemma~\ref{lem:reduction}, an element of
+$\SCrec(n)$ has the form $x=t_j\,2^r\prod_{m\in S}f_{\mathsf b}(m)$ with
+$j+r+\sum_{m\in S}m=n$. We build a flat vertex fold with $C=x$ in three stages.
+\begin{enumerate}[label=\textup{(\arabic*)}]
+\item Start with $2j$ angles equal to $1$.
+\item Repeat $r$ times: choose an angle $Z$, let $\delta$ be smaller than every
+  current angle, and replace $Z$ by the three angles $X,\delta,X$ with
+  $X=(Z+\delta)/2>\delta$.
+\item For each $m\in S$: choose two adjacent angles, let $\varepsilon$ be smaller than
+  every current angle, and insert $2m$ copies of $\varepsilon$ between them.
+\end{enumerate}
+Each step keeps the angles positive and preserves Kawasaki's condition. In step~(2),
+$X-\delta+X=Z$ sits in the same alternating position as $Z$. In step~(3), the
+inserted block has even length. The result has $2j+2r+\sum_{m\in S}2m=2n$ angles.
+Finally multiply all angles by the constant that makes their sum $2\pi$. This
+preserves Kawasaki's condition and all equalities and strict inequalities between
+angles, so we obtain a flat vertex fold $\alpha$ on flat paper.
+
+We compute $C(\alpha)$ by undoing the construction in reverse order, using
+Fact~\ref{fact:hull} at each step; the intermediate vertices are (rescaled) cones.
+The block created last is a maximal run of equal angles, strictly smaller than both
+its neighbours, because it was smaller than every angle present when it was created.
+A block of $2m$ copies of $\varepsilon$ has $k=2m-1$ odd, so removing it contributes
+the factor $\binom{2m+1}{m}=f_{\mathsf b}(m)$ and gives back the previous stage. A
+single angle $\delta$ has $k=0$, so it contributes the factor $\binom21=2$ and is
+merged with its neighbours into $X-\delta+X=Z$, again giving the previous stage. At
+the end we reach $2j$ equal angles, with $C=t_j$ by Fact~\ref{fact:hull}(i). Hence
+$C(\alpha)=t_j\,2^r\prod_{m\in S}f_{\mathsf b}(m)=x$, and $x\in\SC(n)$.
+\end{proof}
+
+\begin{remark}
+Only the inclusion $\SC(n)\subseteq\SCrec(n)$ is needed for the upper bounds, and only
+the family $j=1$, $r=0$ of the construction is needed for the lower bound
+(Proposition~\ref{prop:lower}). The OEIS terms of $\abs{\SC(n)}$, like ours, are
+computed from the recursion, so agreeing with them does not test the geometry; it is
+Theorem~\ref{thm:geom} that connects the recursion with origami. We checked the
+bookkeeping of the proof numerically: implementing Fact~\ref{fact:hull}, random vertices
+of degree at most $12$ give values in $\SCrec(n)$ independently of the reduction order,
+and the construction attains every element of $\SCrec(n)$ for $n\le7$.
+\end{remark}
+
+From now on we use Theorem~\ref{thm:geom} freely, and apply the lemmas above to
+$\SC(n)=\SCrec(n)$.
 
 \begin{proposition}\label{prop:partbound}
 Let $p(s)$ be the number of partitions of $s$. For every $n\ge1$,
@@ -271,8 +396,9 @@ large $n$.
 \begin{proof}
 Take $K=\lfloor\sqrt n\rfloor+1$. Since $n<K^2$ we get
 $\lfloor n/K\rfloor\le\lfloor\sqrt n\rfloor$, and using $n+1\le 2n+3$,
-Proposition~\ref{prop:upper} gives the exponent $1+2K+\lfloor\sqrt n\rfloor\le
-3\lfloor\sqrt n\rfloor+4$.
+Proposition~\ref{prop:upper} gives the exponent $1+2K+\lfloor\sqrt n\rfloor=
+3\lfloor\sqrt n\rfloor+3\le3\lfloor\sqrt n\rfloor+4$. (We state the weaker exponent
+$+4$ to match the Lean statement.)
 
 For the second claim, let $c=\log(1+\varepsilon)>0$ and $s=n^{1/4}\ge1$. Since
 $2n+3\le16s^4=(2s)^4$ and $\log y\le y-1$, we have $\log(2n+3)\le4\log(2s)\le8s$;
@@ -335,8 +461,9 @@ into parts from $A$. Then $\abs{\SC(n)}\ge q_A(n-1)$ for all $n\ge1$.
 \begin{proof}
 A partition of $n-1$ into parts from $A$ is the same as a multiset $S$ of odd primes
 with $\sum_{p\in S}(p-1)/2=n-1$. By Lemma~\ref{lem:structure} with $j=1$ and all parts
-of colour $\mathsf b$, we get $2B(S)=t_1F(s)\in\SC(n)$. By Lemma~\ref{lem:inj}, the
-map $S\mapsto2B(S)$ is injective.
+of colour $\mathsf b$, we get $2B(S)=t_1F(s)\in\SC(n)$; an explicit flat vertex fold
+with this value is given by the construction in the proof of Theorem~\ref{thm:geom}
+with $j=1$ and $r=0$. By Lemma~\ref{lem:inj}, the map $S\mapsto2B(S)$ is injective.
 \end{proof}
 
 \begin{corollary}\label{cor:lower}
@@ -355,31 +482,58 @@ $K\ge(2H)^d$.
 
 Corollaries~\ref{cor:upper} and~\ref{cor:lower} prove Theorem~\ref{thm:main}.
 
+\begin{proposition}\label{prop:qA}
+For all sufficiently large $m$,
+$\log q_A(m)\ge\tfrac{\log2}{2}\sqrt{m/\log m}$. Consequently
+$\log\abs{\SC(n)}\ge\tfrac{\log 2}{2}\sqrt{(n-1)/\log(n-1)}$ for all sufficiently large
+$n$.
+\end{proposition}
+
+\begin{proof}
+We use the bounds $y/\log y<\pi(y)<1.26\,y/\log y$, valid for $y\ge17$ (Rosser and
+Schoenfeld~\cite{RosserSchoenfeld}). Let $X\ge8$ and
+$A_X=A\cap[2,X]=\{(p-1)/2: 5\le p\le2X+1\}$, so that $\abs{A_X}=\pi(2X+1)-2$. For
+every subset $T\subseteq A_X$, the multiset consisting of $T$ together with
+$m-\sum_{a\in T}a$ copies of $1=(3-1)/2\in A$ is a partition of $m$ into parts from
+$A$, provided $\sum_{a\in A_X}a\le m$. Distinct subsets give distinct partitions, so
+then $q_A(m)\ge2^{\abs{A_X}}$. Now
+\[
+  \sum_{a\in A_X}a\le X\,\pi(2X+1)\le X\cdot\frac{1.26\,(2X+1)}{\log(2X+1)}
+  \le\frac{3X^2}{\log X}.
+\]
+Take $X=\bigl\lfloor\tfrac13\sqrt{m\log m}\bigr\rfloor$. For large $m$ we have
+$\log X\ge\tfrac12\log m-\log 3-1$, and a short computation gives $3X^2/\log X\le m$.
+Moreover
+$\abs{A_X}\ge(2X+1)/\log(2X+1)-2\ge X/\log X\ge\tfrac12\sqrt{m/\log m}$ for large
+$m$, since $X/\log X\sim\tfrac23\sqrt{m/\log m}$. Hence
+$\log q_A(m)\ge\abs{A_X}\log2\ge\tfrac{\log2}{2}\sqrt{m/\log m}$. The second statement
+follows from Proposition~\ref{prop:lower}.
+\end{proof}
+
 \begin{remark}[Orders of magnitude]\label{rem:fine}
-The proofs above are deliberately elementary to ease formalization; classical
-partition tools give more.
 \begin{enumerate}[label=\textup{(\roman*)}]
 \item By Proposition~\ref{prop:partbound}, $\abs{\SC(n)}\le P(n)\le n^2p(n)$, and the
-  Hardy--Ramanujan formula $\log p(n)\sim\pi\sqrt{2n/3}$ gives
+  Hardy--Ramanujan formula~\cite{HardyRamanujan} $\log p(n)\sim\pi\sqrt{2n/3}$ gives
   $\log\abs{\SC(n)}\le\bigl(\pi\sqrt{2/3}+o(1)\bigr)\sqrt n\approx2.565\sqrt n$.
-\item The set $A$ of Proposition~\ref{prop:lower} has density $\asymp1/\log x$, and
-  for partitions into sets of this kind (such as the primes) it is classical that
-  $\log q_A(m)\asymp\sqrt{m/\log m}$. Hence $\log\abs{\SC(n)}\gg\sqrt{n/\log n}$.
-\item The method of Proposition~\ref{prop:lower} cannot give more: if every part size
-  $m$ in a set $B$ has an ``own'' prime that does not divide the factors of the smaller
-  sizes in $B$, these primes are distinct and at most $2m+1$, so
-  $\abs{B\cap[1,K]}\le\pi(2K+1)=O(K/\log K)$. Breaking the $\sqrt{n/\log n}$ barrier
-  requires controlling collisions without full injectivity.
+\item Together with Proposition~\ref{prop:qA}, this gives
+  $\sqrt{n/\log n}\ll\log\abs{\SC(n)}\ll\sqrt n$.
+\item \emph{Heuristic.} The method of Proposition~\ref{prop:lower} seems unable to go
+  beyond $\sqrt{n/\log n}$. If every part size $m$ in a set $B$ has an ``own'' prime that
+  does not divide the factors of the smaller sizes in $B$, these primes are distinct and
+  at most $2m+1$, so $\abs{B\cap[1,K]}\le\pi(2K+1)=O(K/\log K)$. This is not a theorem
+  about all possible arguments; it only explains why a different idea, controlling
+  collisions without full injectivity, seems necessary.
 \end{enumerate}
-The asymptotic statements (i) and (ii) are not formalized;
+Propositions~\ref{prop:qA} and~(i) are proved on paper and are not formalized;
 Proposition~\ref{prop:partbound} is fully formalized.
 \end{remark}
 
 \section{Numerical evidence}
 
-We computed $\abs{\SC(n)}$ directly from Theorem~\ref{thm:hull}, in exact integer
-arithmetic, up to $n=53$. The values for $n\le15$ agree with the
-sequence~\eqref{eq:seq} in the book. Table~\ref{tab:data} compares $\abs{\SC(n)}$ with
+We computed $\abs{\SCrec(n)}$ directly from Definition~\ref{def:rec}, in exact integer
+arithmetic, up to $n=53$; by Theorem~\ref{thm:geom} these are the values of
+$\abs{\SC(n)}$. The values for $n\le15$ agree with the sequence~\eqref{eq:seq} in the
+book, and those for $n\le39$ with OEIS A156209 (both also computed from the recursion). Table~\ref{tab:data} compares $\abs{\SC(n)}$ with
 the upper bound $P(n)$ of Proposition~\ref{prop:partbound} and the lower bound
 $q_A(n-1)$. We also checked Lemma~\ref{lem:reduction} numerically for $n\le40$.
 
@@ -411,12 +565,17 @@ stays below $\pi\sqrt{2/3}\approx2.565$.
 
 \section{Formalization in Lean}\label{sec:lean}
 
-All statements of Theorem~\ref{thm:main}, together with Lemmas~\ref{lem:structure},
-\ref{lem:reduction}, \ref{lem:val} and~\ref{lem:inj} and Propositions~\ref{prop:upper},
-\ref{prop:partbound} (including the strict improvement $\abs{\SC(n)}<(n+1)2^{n-2}$ of
-Chang and Hull's bound for $n\ge3$) and~\ref{prop:lower}, are verified in Lean~4 (v4.36.0) with
-Mathlib~\cite{mathlib}. The set $\SC(n)$ is defined in Lean literally following
-Theorem~\ref{thm:hull}. The final statement is:
+\textbf{Scope.} The Lean formalization is about the recursively defined set
+$\SCrec(n)$, which is called \texttt{SC n} in the code and is defined literally by
+Definition~\ref{def:rec}. It does not formalize flat vertex folds, $C(\alpha)$,
+Fact~\ref{fact:hull} or Theorem~\ref{thm:geom}; these are proved on paper.
+
+For $\SCrec(n)$, all statements of Theorem~\ref{thm:main} are verified in Lean~4
+(v4.36.0) with Mathlib~\cite{mathlib}. So are Lemmas~\ref{lem:structure},
+\ref{lem:reduction}, \ref{lem:val} and~\ref{lem:inj}, and
+Propositions~\ref{prop:upper}, \ref{prop:partbound} (including the strict improvement
+$\abs{\SCrec(n)}<(n+1)2^{n-2}$ for $n\ge3$) and~\ref{prop:lower}. The final statement
+is:
 
 \begin{lstlisting}
 theorem SC_growth :
@@ -453,24 +612,46 @@ Theorem~\ref{thm:main} & \texttt{SC\_growth} & \texttt{Main.lean}\\
 \end{tabular}
 \end{center}
 
-\noindent The code is available in the project repository.
+\noindent The code is available at\\
+\url{https://github.com/RSalinius/origametry-sc-growth}.
+
+\medskip
+\noindent\textbf{Status of each result.}
+\begin{center}
+\small
+\begin{tabular}{p{0.58\textwidth}p{0.34\textwidth}}
+\toprule
+Result & Status\\
+\midrule
+Theorem~\ref{thm:main} for $\SCrec(n)$; Props.~\ref{prop:partbound},
+  \ref{prop:upper}, \ref{prop:lower} & Lean\\
+Theorem~\ref{thm:geom} ($\SC(n)=\SCrec(n)$), hence Theorem~\ref{thm:main} for $\SC(n)$
+  & paper, assuming Fact~\ref{fact:hull}\\
+Fact~\ref{fact:hull} & published (Hull)\\
+Proposition~\ref{prop:qA}; Remark~\ref{rem:fine}(i) & paper (classical inputs)\\
+Remark~\ref{rem:fine}(iii) & heuristic\\
+Table~\ref{tab:data}; conjecture $\log\abs{\SC(n)}\sim c\sqrt n$ & numerical\\
+\bottomrule
+\end{tabular}
+\end{center}
 
 \section{Open questions}
 
 \begin{enumerate}[label=\textup{(\arabic*)}]
-\item We know that $\sqrt{n/\log n}\ll\log\abs{\SC(n)}\le(2.565+o(1))\sqrt n$. We
-  conjecture that $\log\abs{\SC(n)}\sim c\sqrt n$ for some constant
-  $0<c\le\pi\sqrt{2/3}$; the data give $\log\abs{\SC(n)}/\sqrt n\approx2.05$ at $n=53$.
-  By Lemma~\ref{lem:reduction}, the question reduces to the multiplicative relations
-  among the powers of~$2$, the terms $t_j$ and the numbers $\binom{2m+1}{m}$; by
-  Remark~\ref{rem:fine}(iii), a lower bound of order $\exp(c\sqrt n)$ requires an
-  argument that is not based on own primes.
-\item Formalize the connection between $C(\alpha)$ and Hull's
-  recursion~\cite[Thms.~5.28 and 5.30]{HullBook}, so that the formalization speaks
-  directly about flat-foldable vertices rather than about the recursion.
+\item We know that $\sqrt{n/\log n}\ll\log\abs{\SC(n)}\le(2.565+o(1))\sqrt n$. Is
+  $\log\abs{\SC(n)}\asymp\sqrt n$? One might guess that $\log\abs{\SC(n)}\sim c\sqrt n$
+  for some $0<c\le\pi\sqrt{2/3}$, but the numerical evidence is weak:
+  $\log\abs{\SC(n)}/\sqrt n\approx2.05$ at $n=53$, and it is still increasing. By
+  Lemma~\ref{lem:reduction}, the question is about the multiplicative relations among
+  the powers of~$2$, the terms $t_j$ and the numbers $\binom{2m+1}{m}$. By the heuristic
+  in Remark~\ref{rem:fine}(iii), a lower bound of order $\exp(c\sqrt n)$ seems to need
+  an argument that is not based on own primes.
+\item Formalize flat vertex folds, $C(\alpha)$ and Fact~\ref{fact:hull} (Hull's
+  Theorems~5.26 and~5.28), together with Theorem~\ref{thm:geom}, so that the Lean
+  statement speaks directly about origami rather than about the recursion.
 \end{enumerate}
 
-\begin{thebibliography}{9}
+\begin{thebibliography}{99}
 
 \bibitem{HullBook}
 T.~C. Hull, \emph{Origametry: Mathematical Methods in Paper Folding},
@@ -487,6 +668,14 @@ E.~Chang and T.~C. Hull, The flat vertex fold sequences, manuscript (2011),
 \bibitem{OEIS}
 OEIS Foundation Inc., The On-Line Encyclopedia of Integer Sequences, sequence
 A156209, \url{https://oeis.org/A156209}.
+
+\bibitem{HardyRamanujan}
+G.~H. Hardy and S.~Ramanujan, Asymptotic formulae in combinatory analysis,
+\emph{Proc. London Math. Soc. (2)} \textbf{17} (1918), 75--115.
+
+\bibitem{RosserSchoenfeld}
+J.~B. Rosser and L.~Schoenfeld, Approximate formulas for some functions of prime
+numbers, \emph{Illinois J. Math.} \textbf{6} (1962), 64--94.
 
 \bibitem{EGRS1975}
 P.~Erdős, R.~L. Graham, I.~Z. Ruzsa and E.~G. Straus, On the prime factors of

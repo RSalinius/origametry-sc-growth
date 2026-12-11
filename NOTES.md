@@ -49,4 +49,18 @@
 - OEIS A156209 (Hull, 2009): 39 términos, coinciden con los nuestros; no tiene FORMULA ni cotas. Se podrían aportar: términos hasta n = 53, la cota P(n) y el resultado asintótico.
 
 ## Alcance de la formalización
-Se toma el Thm 5.30 como **definición** de SC(n). Formalizar C(α) y probar el Thm 5.30 (Diversion 5.5) sería una fase 2 opcional.
+- Lean trata de SC_rec(n), el conjunto definido por la recursión (`SC n` en el código).
+- **SC(n) = SC_rec(n) (Thm 5.30 de Hull) está probado en papel** (paper, Teorema 2.6; 2026-12-11), suponiendo solo el "Hecho" de Hull: Thm 5.26 (caso de ángulos iguales) y Thm 5.28, válidos en conos.
+  - (⊆) Se elimina la racha maximal del ángulo mínimo. Sus vecinos son mayores y distintos (k ≤ 2n−3 por Kawasaki). k par da f_a(m) y k impar da f_b(m); el vértice reducido sigue cumpliendo Kawasaki, en un cono.
+  - (⊇) Construcción explícita: 2j ángulos iguales; r veces se divide Z en (X, δ, X); para cada m se inserta un bloque de 2m ángulos ε. Cada δ y cada ε es menor que todo lo presente. Al final se reescala a suma 2π y se deshace en orden inverso.
+  - Contabilidad comprobada numéricamente: vértices aleatorios con n ≤ 6 caen en SC_rec, sea cual sea el orden de reducción; la construcción alcanza todo SC_rec(n) para n ≤ 7.
+- Fuentes para la versión en conos: el libro prueba el 5.26 por inducción sobre conos (p. 92 impresa) y la prueba del 5.28 es local. Chang–Hull Thms 4–5 lo dicen explícitamente ("paper or cone"), atribuyéndolo a Hull 2003.
+- Pendiente opcional: formalizar C(α), el Hecho y el Teorema 2.6.
+
+## Feedback del profesor (2026-12-10), sección 5.1: estado
+- 2.1 (GAP) ✔: SC(n) = SC_rec(n) probado en papel (más fuerte de lo pedido: todo el Thm 5.30, no solo la familia 2B(S)). Theorem 1.3 enunciado para el SC(n) geométrico, con alcance explícito.
+- 2.2 ✔: nueva Prop. `prop:qA` (sec. 4), prueba directa de log q_A(m) ≥ (log 2/2)√(m/log m), con las cotas de Rosser–Schoenfeld para π.
+- 2.3 ✔: Obs. `rem:fine`(iii) etiquetada como heurística.
+- 2.4 ✔: resumen e introducción con el alcance exacto; la conjetura se presenta como pregunta, con evidencia débil.
+- 2.5 ✔: Chang–Hull citado como manuscrito no publicado; la motivación principal es el OP 5.1 del libro.
+- Extra: el exponente real de la Cor. 3.2 es 3⌊√n⌋+3 (anotado); tabla de estado de cada resultado (Lean / papel / heurística / numérico); Hardy–Ramanujan citado.

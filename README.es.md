@@ -40,8 +40,12 @@ Conjeturamos log|SC(n)| ~ c√n; los datos dan log|SC(n)|/√n ≈ 2,05 en n = 5
 - Todo el proyecto compila sin `sorry`, `admit`, `axiom` nuevos ni `native_decide`.
 - `#print axioms` sobre los teoremas principales muestra solo `propext`,
   `Classical.choice` y `Quot.sound`.
-- **Alcance:** el Teorema 5.30 de Hull (la recursión de SC(n)) se toma como *definición*
-  de `SC n`. Formalizar C(α) y deducir la recursión queda como trabajo futuro.
+- **Alcance:** el código Lean trata del conjunto definido por la recursión (`SC n` en el
+  código, SC_rec(n) en el paper). El puente con el origami, SC(n) = SC_rec(n)
+  (Teorema 5.30 de Hull), está probado **en papel** en el artículo (Teorema 2.6). Su
+  única entrada geométrica es la recurrencia publicada de Hull para C(α) en bloques de
+  ángulos iguales (Teoremas 5.26 y 5.28 del libro, en conos). Formalizar C(α) y ese
+  puente queda como trabajo futuro.
 
 Compilar:
 

@@ -43,6 +43,9 @@
 \newtheorem{remark}[theorem]{Observación}
 
 \newcommand{\SC}{\mathrm{SC}}
+\newcommand{\SCrec}{\mathrm{SC}_{\mathrm{rec}}}
+\theoremstyle{plain}
+\newtheorem{fact}[theorem]{Hecho}
 \newcommand{\abs}[1]{\left\lvert #1 \right\rvert}
 \DeclareMathOperator{\wt}{wt}
 
@@ -61,20 +64,23 @@ Para un vértice plano plegable de grado $2n$ con ángulos
 $\alpha=(\alpha_0,\dots,\alpha_{2n-1})$, sea $C(\alpha)$ el número de asignaciones
 de montañas y valles válidas, y sea $\SC(n)$ el conjunto de valores que toma
 $C(\alpha)$. El Open Problem~5.1 del libro \emph{Origametry} de T.~C.~Hull pregunta
-por el comportamiento asintótico de $\abs{\SC(n)}$. La mejor cota conocida,
-$\abs{\SC(n)}\le(n+1)2^{n-2}$ de Chang y Hull, es exponencial, y tanto ellos como el
-libro sugieren que la sucesión \emph{parece} crecer exponencialmente. Demostramos que
-no es así: $\abs{\SC(n)}$
+por el comportamiento asintótico de $\abs{\SC(n)}$, sucesión que, según el libro,
+\emph{parece} crecer exponencialmente. Demostramos que no es así: $\abs{\SC(n)}$
 crece más rápido que cualquier polinomio y más despacio que cualquier exponencial
-$(1+\varepsilon)^n$. Más precisamente, $\abs{\SC(n)}\le(2n+3)^{3\lfloor\sqrt n\rfloor+4}$ y
+$(1+\varepsilon)^n$. La única entrada geométrica es la recurrencia de Hull para
+$C(\alpha)$ en bloques de ángulos iguales (Teoremas~5.26 y~5.28 del libro, aplicados a
+vértices en conos): a partir de ella probamos la descripción de Hull de $\SC(n)$
+(Teorema~5.30 del libro, dejado allí como ejercicio), y el resto del argumento es
+combinatorio. Más precisamente, $\abs{\SC(n)}\le(2n+3)^{3\lfloor\sqrt n\rfloor+4}$ y
 $\abs{\SC(n)}$ está acotada inferiormente por el número de particiones de $n-1$ en
 partes de la forma $(p-1)/2$ con $p$ primo impar. La clave es reinterpretar la
 recurrencia de Hull para $\SC(n)$ como la imagen de un conjunto de particiones
 bicoloreadas por un producto de coeficientes binomiales; la identidad
 $\binom{2m+2}{m+1}=2\binom{2m+1}{m}$ reduce además el problema a particiones ordinarias
-y da $\abs{\SC(n)}\le\sum_{s<n}(n-s)\,p(s)$, que mejora la cota de Chang y Hull para
-todo $n\ge3$. Ambas cotas, y el
-teorema resultante, están verificados formalmente en Lean~4 con Mathlib.
+y da $\abs{\SC(n)}\le\sum_{s<n}(n-s)\,p(s)$, que mejora, para todo $n\ge3$, la cota
+$(n+1)2^{n-2}$ de un manuscrito no publicado de Chang y Hull. La parte combinatoria
+(todos los enunciados sobre el conjunto definido por la recursión) está verificada
+formalmente en Lean~4 con Mathlib.
 \end{abstract}
 
 \maketitle
@@ -112,16 +118,13 @@ crecimiento parece exponencial. El problema abierto correspondiente es:
 ¿Cuál es la naturaleza asintótica de la sucesión $\abs{\SC(n)}$?
 \end{question}
 
-Chang y Hull~\cite{ChangHull2011}, que introdujeron $\SC(n)$ y calcularon la
-sucesión~\eqref{eq:seq}, probaron las cotas superiores $\abs{\SC(n)}\le3^{n-1}$ y,
-eliminando parte de las repeticiones de la recursión, $\abs{\SC(n)}\le(n+1)2^{n-2}$.
-Observaron que esta cota exponencial \emph{hace sospechar} que la sucesión también es
-exponencial y señalaron que una cota inferior parecía más difícil; no dieron ninguna.
-Sugirieron además que la factorización en primos de $\binom{2n}{n}$, estudiada por
-Erdős, Graham, Ruzsa y Straus~\cite{EGRS1975}, podría servir para controlar las
-repeticiones. Nuestro resultado refuta la sospecha de crecimiento exponencial y da
-la primera cota inferior; ésta se basa precisamente en factores primos de
-coeficientes binomiales.
+En un manuscrito no publicado~\cite{ChangHull2011}, Chang y Hull introdujeron
+$\SC(n)$, calcularon la sucesión~\eqref{eq:seq} a partir de la recursión y probaron las
+cotas superiores $\abs{\SC(n)}\le3^{n-1}$ y $\abs{\SC(n)}\le(n+1)2^{n-2}$. No dieron
+ninguna cota inferior, y sugirieron que la factorización en primos de $\binom{2n}{n}$,
+estudiada por Erdős, Graham, Ruzsa y Straus~\cite{EGRS1975}, podría servir para
+controlar las repeticiones de la recursión. Nuestra cota inferior se basa precisamente
+en factores primos de coeficientes binomiales.
 
 \subsection*{Resultado principal}
 
@@ -136,30 +139,34 @@ coeficientes binomiales.
 \end{enumerate}
 \end{theorem}
 
-Ambas partes están formalizadas en Lean~4 (teorema \texttt{SCGrowth.SC\_growth};
-véase la Sección~\ref{sec:lean}). En la Observación~\ref{rem:fine} explicamos cómo
-las mismas ideas dan $\log\abs{\SC(n)}=O(\sqrt n)$ y una cota inferior de orden
-$\exp\bigl(c\sqrt{n/\log n}\bigr)$.
+El Teorema~\ref{thm:main} es un enunciado sobre el $\SC(n)$ geométrico. Su prueba
+tiene dos partes. La parte geométrica es el Teorema~\ref{thm:geom}: $\SC(n)$ coincide
+con el conjunto $\SCrec(n)$ definido por la recursión, suponiendo solo el
+Hecho~\ref{fact:hull}, publicado por Hull. La parte combinatoria es el mismo enunciado
+para $\SCrec(n)$, que está formalizado en Lean~4 (teorema
+\texttt{SCGrowth.SC\_growth}; véase la Sección~\ref{sec:lean}). Además mostramos
+(Proposición~\ref{prop:qA} y Observación~\ref{rem:fine}) que
+$\exp\bigl(c\sqrt{n/\log n}\bigr)\le\abs{\SC(n)}\le\exp\bigl((2.565+o(1))\sqrt n\bigr)$.
 
 \section{La recurrencia de Hull como conjunto de productos}
 
-Nuestro punto de partida es la descripción recursiva de $\SC(n)$ que da el libro.
-Para un entero $k$ y un conjunto $S\subseteq\mathbb{N}$ escribimos
-$k\cdot S=\{ks : s\in S\}$.
+El libro~\cite[Thm.~5.30]{HullBook} describe $\SC(n)$ mediante una recursión, cuya
+prueba se deja allí como ejercicio (Diversion~5.5). Primero estudiamos el conjunto
+definido por esa recursión, y en la Sección~\ref{sec:geom} probamos que coincide con el
+$\SC(n)$ geométrico. Para un entero $k$ y un conjunto $S\subseteq\mathbb{N}$
+escribimos $k\cdot S=\{ks : s\in S\}$.
 
-\begin{theorem}[{Hull~\cite[Thm.~5.30]{HullBook}}]\label{thm:hull}
-$\SC(1)=\{2\}$ y, para $n\ge2$,
+\begin{definition}\label{def:rec}
+Sea $\SCrec(1)=\{2\}$ y, para $n\ge2$,
 \[
-  \SC(n)=\Biggl(\,\bigcup_{k=1}^{n-1}\Bigl(\tbinom{2n-2k}{n-k}\cdot\SC(k)\ \cup\
-  \tbinom{2n-2k+1}{n-k}\cdot\SC(k)\Bigr)\Biggr)\cup\Bigl\{2\tbinom{2n}{n-1}\Bigr\}.
+  \SCrec(n)=\Biggl(\,\bigcup_{k=1}^{n-1}\Bigl(\tbinom{2n-2k}{n-k}\cdot\SCrec(k)\ \cup\
+  \tbinom{2n-2k+1}{n-k}\cdot\SCrec(k)\Bigr)\Biggr)\cup\Bigl\{2\tbinom{2n}{n-1}\Bigr\}.
 \]
-\end{theorem}
+\end{definition}
 
-El Teorema~\ref{thm:hull} proviene de la recurrencia de Hull para $C(\alpha)$ en
-bloques de ángulos iguales que son mínimos locales~\cite[Thm.~5.28]{HullBook}; su
-prueba se deja allí como ejercicio (Diversion~5.5). \textbf{En todo lo que sigue,
-y en la formalización, tomamos el Teorema~\ref{thm:hull} como definición de
-$\SC(n)$.}
+El Teorema~5.30 de Hull es el enunciado $\SC(n)=\SCrec(n)$; lo probamos como
+Teorema~\ref{thm:geom}. La formalización en Lean (Sección~\ref{sec:lean}) trata de
+$\SCrec(n)$.
 
 \begin{definition}
 Para $m\ge1$ y un color $c\in\{\mathsf a,\mathsf b\}$ definimos el \emph{factor}
@@ -175,37 +182,37 @@ producto es $F(s)=\prod_{(c,m)\in s}f_c(m)$.
 \begin{lemma}[Estructura]\label{lem:structure}
 Para todo $n\ge1$,
 \[
-  \SC(n)=\bigl\{\,t_j\cdot F(s)\ :\ j\ge1,\ s \text{ partición bicoloreada},\
+  \SCrec(n)=\bigl\{\,t_j\cdot F(s)\ :\ j\ge1,\ s \text{ partición bicoloreada},\
   j+\wt(s)=n\,\bigr\}.
 \]
 \end{lemma}
 
 \begin{proof}
-Inducción fuerte en $n$. Si $x\in\SC(n)$, por el Teorema~\ref{thm:hull} o bien
+Inducción fuerte en $n$. Si $x\in\SCrec(n)$, por la Definición~\ref{def:rec} o bien
 $x=t_n$ (tómese $j=n$, $s=\emptyset$), o bien $x=f_c(n-k)\,y$ con $1\le k<n$ e
-$y\in\SC(k)$. Por hipótesis de inducción $y=t_j F(s)$ con $j+\wt(s)=k$, y entonces
+$y\in\SCrec(k)$. Por hipótesis de inducción $y=t_j F(s)$ con $j+\wt(s)=k$, y entonces
 $x=t_jF(s')$ con $s'=s+\{(c,n-k)\}$, que tiene peso $n-j$.
 
 Recíprocamente, sea $x=t_jF(s)$ con $j+\wt(s)=n$. Si $s=\emptyset$ entonces $j=n$ y
-$x=t_n\in\SC(n)$. Si no, elegimos $(c,m)\in s$, escribimos $s=s'+\{(c,m)\}$ y
+$x=t_n\in\SCrec(n)$. Si no, elegimos $(c,m)\in s$, escribimos $s=s'+\{(c,m)\}$ y
 ponemos $k=n-m$; como $m\ge1$ y $j\ge1$, se tiene $1\le k<n$ y $j+\wt(s')=k$. Por
-inducción $t_jF(s')\in\SC(k)$, luego $x=f_c(n-k)\,t_jF(s')\in\SC(n)$.
+inducción $t_jF(s')\in\SCrec(k)$, luego $x=f_c(n-k)\,t_jF(s')\in\SCrec(n)$.
 \end{proof}
 
-Así, $\abs{\SC(n)}$ es el número de \emph{valores distintos} de la aplicación
+Así, $\abs{\SCrec(n)}$ es el número de \emph{valores distintos} de la aplicación
 $(j,s)\mapsto t_jF(s)$ sobre los pares con $j+\wt(s)=n$. El conteo de los pares
 mismos es una suma de números de particiones bicoloreadas, que crecen como
-$\exp(O(\sqrt n))$; ésta es la razón de fondo por la que $\abs{\SC(n)}$ no puede
+$\exp(O(\sqrt n))$; ésta es la razón de fondo por la que $\abs{\SCrec(n)}$ no puede
 ser exponencial. Las colisiones entre productos (por ejemplo
 $f_{\mathsf a}(1)f_{\mathsf b}(1)=2\cdot3=6=f_{\mathsf a}(2)$) hacen que
-$\abs{\SC(n)}$ sea bastante menor que el número de pares. La colisión de este ejemplo
+$\abs{\SCrec(n)}$ sea bastante menor que el número de pares. La colisión de este ejemplo
 es un caso de una identidad general, que elimina por completo el segundo color.
 
 \begin{lemma}[Reducción a particiones ordinarias]\label{lem:reduction}
 Para todo $m\ge1$ se tiene $f_{\mathsf a}(m+1)=2\,f_{\mathsf b}(m)=f_{\mathsf a}(1)\,
 f_{\mathsf b}(m)$. En consecuencia, para todo $n\ge1$,
 \[
-  \SC(n)=\Bigl\{\,t_j\,2^{r}\prod_{m\in S}f_{\mathsf b}(m)\ :\
+  \SCrec(n)=\Bigl\{\,t_j\,2^{r}\prod_{m\in S}f_{\mathsf b}(m)\ :\
   j+r+\textstyle\sum_{m\in S}m=n\Bigr\},
 \]
 donde $j\ge1$, $r\ge0$ y $S$ recorre los multiconjuntos finitos de enteros positivos.
@@ -223,6 +230,127 @@ multiconjunto de tamaños de las partes de color $\mathsf b$. Recíprocamente, t
 triple $(j,r,S)$ proviene de la partición bicoloreada formada por $r$ partes
 $(\mathsf a,1)$ y las partes $(\mathsf b,m)$, $m\in S$.
 \end{proof}
+
+\subsection{La recursión describe el $\SC(n)$ geométrico}\label{sec:geom}
+
+Un \emph{vértice plano plegable de grado $2n$} queda descrito por su sucesión cíclica de
+ángulos $(\alpha_0,\dots,\alpha_{2n-1})$: reales positivos con
+$\alpha_0-\alpha_1+\alpha_2-\dots-\alpha_{2n-1}=0$ (condición de Kawasaki). En papel
+plano $\sum\alpha_i=2\pi$; en un cono la suma es el ángulo del cono. Los índices se
+toman módulo $2n$. La única entrada geométrica que usamos es la siguiente.
+
+\begin{fact}[Hull]\label{fact:hull}
+Sea $\alpha$ un vértice plano plegable de grado $2n\ge2$, en papel plano o en un cono.
+\begin{enumerate}[label=\textup{(\roman*)}]
+\item Si todos los ángulos son iguales, entonces $C(\alpha)=2\binom{2n}{n-1}$. En
+  particular $C(\alpha)=2$ si $n=1$.
+\item Si $\alpha_i=\alpha_{i+1}=\dots=\alpha_{i+k}$, $\alpha_{i-1}>\alpha_i$ y
+  $\alpha_{i+k+1}>\alpha_{i+k}$, entonces para $k$ par
+  \[
+    C(\alpha)=\tbinom{k+2}{(k+2)/2}\,C(\alpha_0,\dots,\alpha_{i-2},\
+      \alpha_{i-1}-\alpha_i+\alpha_{i+k+1},\ \alpha_{i+k+2},\dots,\alpha_{2n-1}),
+  \]
+  y para $k$ impar
+  \[
+    C(\alpha)=\tbinom{k+2}{(k+1)/2}\,C(\alpha_0,\dots,\alpha_{i-1},\
+      \alpha_{i+k+1},\dots,\alpha_{2n-1}).
+  \]
+\end{enumerate}
+\end{fact}
+
+La parte (i) es el caso de igualdad de~\cite[Thm.~5.26]{HullBook} y la parte (ii)
+es~\cite[Thm.~5.28]{HullBook}, ambos debidos originalmente a Hull~\cite{Hull2003}. El
+libro los enuncia para vértices planos plegables. Su prueba del Teorema~5.26 es una
+inducción en la que el papel puede ser un cono, porque al plegar los pliegues de un
+bloque el papel se convierte en un cono. Su prueba del Teorema~5.28 es local: solo
+funde las capas alrededor del bloque, así que vale tal cual en un cono. Chang y Hull
+enuncian explícitamente la versión para conos~\cite[Thms.~4 y 5]{ChangHull2011},
+atribuyéndola a~\cite{Hull2003}. Necesitamos el Hecho~\ref{fact:hull} con esta
+generalidad, porque el vértice reducido de (ii) vive en un cono.
+
+\begin{theorem}[Teorema~5.30 de Hull]\label{thm:geom}
+Para todo $n\ge1$, $\SC(n)=\SCrec(n)$.
+\end{theorem}
+
+\begin{proof}
+\emph{La inclusión $\subseteq$.} Probamos, por inducción fuerte en $n$, que
+$C(\alpha)\in\SCrec(n)$ para todo vértice plano plegable $\alpha$ de grado $2n$ en papel
+plano o en un cono. Si todos los ángulos son iguales, $C(\alpha)=t_n\in\SCrec(n)$ por el
+Hecho~\ref{fact:hull}(i) y el Lema~\ref{lem:structure} (con $j=n$, $s=\emptyset$). Esto
+cubre $n=1$, porque la condición de Kawasaki obliga a $\alpha_0=\alpha_1$.
+
+Si no, sea $\mu=\min_i\alpha_i$ y elijamos una racha cíclica maximal
+$\alpha_i=\dots=\alpha_{i+k}=\mu$. No es todo el ciclo, así que, por maximalidad y
+minimalidad, los dos ángulos vecinos $\alpha_{i-1},\alpha_{i+k+1}$ son estrictamente
+mayores que~$\mu$. Los dos vecinos son distintos, es decir, $k\le2n-3$. En efecto, si
+$k=2n-2$, la racha tiene $2n-1$ ángulos y solo queda $\alpha_{i-1}$. La racha aporta
+$\mp\mu$ a la suma alternada y $\alpha_{i-1}$ aporta $\pm\alpha_{i-1}$, así que la
+condición de Kawasaki da $\alpha_{i-1}=\mu$, una contradicción.
+\begin{itemize}
+\item Si $k$ es par, escribimos $k+2=2m$. Entonces $k\le2n-4$, luego $1\le m\le n-1$.
+  El Hecho~\ref{fact:hull}(ii) da $C(\alpha)=\binom{2m}{m}C(\alpha')=f_{\mathsf a}(m)
+  \,C(\alpha')$, donde $\alpha'$ tiene grado $2(n-m)$. Su ángulo nuevo
+  $\alpha_{i-1}-\mu+\alpha_{i+k+1}$ es positivo. Los $k+3$ ángulos eliminados aportan
+  $\pm(\alpha_{i-1}-\mu+\alpha_{i+k+1})$ a la suma alternada (la racha tiene longitud
+  impar $k+1$), que es justo lo que aporta el ángulo nuevo. Así, $\alpha'$ cumple la
+  condición de Kawasaki y es un vértice plano plegable en un cono.
+\item Si $k$ es impar, escribimos $k+1=2m$. Entonces $1\le m\le n-1$, y el
+  Hecho~\ref{fact:hull}(ii) da $C(\alpha)=\binom{2m+1}{m}C(\alpha')=f_{\mathsf b}(m)
+  \,C(\alpha')$, donde $\alpha'$ se obtiene borrando la racha. La racha tiene longitud
+  par, así que aporta $0$ a la suma alternada y los ángulos posteriores conservan su
+  signo. Así, $\alpha'$ es un vértice plano plegable de grado $2(n-m)$ en un cono.
+\end{itemize}
+En ambos casos $C(\alpha')\in\SCrec(n-m)$ por inducción, luego $C(\alpha)\in
+f_c(m)\cdot\SCrec(n-m)$. Este conjunto es uno de los términos de la unión de la
+Definición~\ref{def:rec} (con el índice $k=n-m$). Por tanto $C(\alpha)\in\SCrec(n)$.
+
+\emph{La inclusión $\supseteq$.} Por el Lema~\ref{lem:reduction}, un elemento de
+$\SCrec(n)$ es de la forma $x=t_j\,2^r\prod_{m\in S}f_{\mathsf b}(m)$ con
+$j+r+\sum_{m\in S}m=n$. Construimos un vértice plano plegable con $C=x$ en tres etapas.
+\begin{enumerate}[label=\textup{(\arabic*)}]
+\item Empezamos con $2j$ ángulos iguales a $1$.
+\item Repetimos $r$ veces: elegimos un ángulo $Z$, tomamos $\delta$ menor que todos los
+  ángulos actuales y sustituimos $Z$ por los tres ángulos $X,\delta,X$ con
+  $X=(Z+\delta)/2>\delta$.
+\item Para cada $m\in S$: elegimos dos ángulos consecutivos, tomamos $\varepsilon$
+  menor que todos los ángulos actuales e insertamos $2m$ copias de $\varepsilon$ entre
+  ellos.
+\end{enumerate}
+Cada paso mantiene los ángulos positivos y conserva la condición de Kawasaki. En el
+paso~(2), $X-\delta+X=Z$ ocupa la misma posición alternada que $Z$. En el paso~(3), el
+bloque insertado tiene longitud par. El resultado tiene $2j+2r+\sum_{m\in S}2m=2n$
+ángulos. Por último multiplicamos todos los ángulos por la constante que hace que sumen
+$2\pi$. Esto conserva la condición de Kawasaki y todas las igualdades y desigualdades
+estrictas entre ángulos, así que obtenemos un vértice plano plegable $\alpha$ en papel
+plano.
+
+Calculamos $C(\alpha)$ deshaciendo la construcción en orden inverso, con el
+Hecho~\ref{fact:hull} en cada paso; los vértices intermedios son conos (reescalados).
+El bloque creado en último lugar es una racha maximal de ángulos iguales, estrictamente
+menor que sus dos vecinos, porque era menor que todos los ángulos presentes cuando se
+creó. Un bloque de $2m$ copias de $\varepsilon$ tiene $k=2m-1$ impar, así que
+eliminarlo aporta el factor $\binom{2m+1}{m}=f_{\mathsf b}(m)$ y devuelve la etapa
+anterior. Un ángulo aislado $\delta$ tiene $k=0$, así que aporta el factor
+$\binom21=2$ y se funde con sus vecinos en $X-\delta+X=Z$, devolviendo de nuevo la etapa
+anterior. Al final llegamos a $2j$ ángulos iguales, con $C=t_j$ por el
+Hecho~\ref{fact:hull}(i). Por tanto $C(\alpha)=t_j\,2^r\prod_{m\in S}f_{\mathsf b}(m)
+=x$, y $x\in\SC(n)$.
+\end{proof}
+
+\begin{remark}
+Para las cotas superiores solo hace falta la inclusión $\SC(n)\subseteq\SCrec(n)$, y
+para la cota inferior (Proposición~\ref{prop:lower}) solo la familia $j=1$, $r=0$ de
+la construcción. Los términos de $\abs{\SC(n)}$ de la OEIS, como los nuestros, se
+calculan con la recursión, así que coincidir con ellos no pone a prueba la geometría;
+es el Teorema~\ref{thm:geom} el que conecta la recursión con el origami. Comprobamos
+numéricamente la contabilidad de la prueba: implementando el Hecho~\ref{fact:hull},
+vértices aleatorios de grado a lo sumo $12$ dan valores en $\SCrec(n)$
+independientemente del orden de reducción, y la construcción alcanza todos los elementos
+de $\SCrec(n)$ para $n\le7$.
+\end{remark}
+
+A partir de aquí usamos libremente el Teorema~\ref{thm:geom} y aplicamos los lemas
+anteriores a $\SC(n)=\SCrec(n)$.
 
 \begin{proposition}\label{prop:partbound}
 Sea $p(s)$ el número de particiones de $s$. Para todo $n\ge1$,
@@ -281,7 +409,8 @@ suficientemente grande.
 Tomamos $K=\lfloor\sqrt n\rfloor+1$. Como $n<K^2$, se tiene
 $\lfloor n/K\rfloor\le\lfloor\sqrt n\rfloor$, y usando $n+1\le 2n+3$ la
 Proposición~\ref{prop:upper} da el exponente $1+2K+\lfloor\sqrt n\rfloor
-\le 3\lfloor\sqrt n\rfloor+4$.
+=3\lfloor\sqrt n\rfloor+3\le3\lfloor\sqrt n\rfloor+4$. (Enunciamos el exponente más
+débil $+4$ para que coincida con el enunciado en Lean.)
 
 Para la segunda afirmación, sea $c=\log(1+\varepsilon)>0$ y $s=n^{1/4}\ge1$. Como
 $2n+3\le16s^4=(2s)^4$ y $\log y\le y-1$, se tiene $\log(2n+3)\le4\log(2s)\le8s$;
@@ -346,8 +475,10 @@ $\abs{\SC(n)}\ge q_A(n-1)$ para todo $n\ge1$.
 \begin{proof}
 Una partición de $n-1$ con partes en $A$ es lo mismo que un multiconjunto $S$ de
 primos impares con $\sum_{p\in S}(p-1)/2=n-1$. Por el Lema~\ref{lem:structure} con
-$j=1$ y todas las partes de color $\mathsf b$, se tiene $2B(S)=t_1F(s)\in\SC(n)$.
-Por el Lema~\ref{lem:inj}, la aplicación $S\mapsto2B(S)$ es inyectiva.
+$j=1$ y todas las partes de color $\mathsf b$, se tiene $2B(S)=t_1F(s)\in\SC(n)$; la
+construcción de la prueba del Teorema~\ref{thm:geom} con $j=1$ y $r=0$ da un vértice
+plano plegable explícito con ese valor. Por el Lema~\ref{lem:inj}, la aplicación
+$S\mapsto2B(S)$ es inyectiva.
 \end{proof}
 
 \begin{corollary}\label{cor:lower}
@@ -367,32 +498,64 @@ $n^d\le(2H)^dK^d\le K^{d+1}$ en cuanto $K\ge(2H)^d$.
 Los Corolarios~\ref{cor:upper} y~\ref{cor:lower} demuestran el
 Teorema~\ref{thm:main}.
 
+\begin{proposition}\label{prop:qA}
+Para todo $m$ suficientemente grande,
+\[
+  \log q_A(m)\ge\tfrac{\log2}{2}\sqrt{m/\log m}.
+\]
+En consecuencia,
+\[
+  \log\abs{\SC(n)}\ge\tfrac{\log 2}{2}\sqrt{(n-1)/\log(n-1)}
+\]
+para todo $n$ suficientemente grande.
+\end{proposition}
+
+\begin{proof}
+Usamos las cotas $y/\log y<\pi(y)<1.26\,y/\log y$, válidas para $y\ge17$ (Rosser y
+Schoenfeld~\cite{RosserSchoenfeld}). Sea $X\ge8$ y
+$A_X=A\cap[2,X]=\{(p-1)/2: 5\le p\le2X+1\}$, de modo que $\abs{A_X}=\pi(2X+1)-2$.
+Para cada subconjunto $T\subseteq A_X$, el multiconjunto formado por $T$ y
+$m-\sum_{a\in T}a$ copias de $1=(3-1)/2\in A$ es una partición de $m$ con partes en
+$A$, siempre que $\sum_{a\in A_X}a\le m$. Subconjuntos distintos dan particiones
+distintas, así que entonces $q_A(m)\ge2^{\abs{A_X}}$. Ahora bien,
+\[
+  \sum_{a\in A_X}a\le X\,\pi(2X+1)\le X\cdot\frac{1.26\,(2X+1)}{\log(2X+1)}
+  \le\frac{3X^2}{\log X}.
+\]
+Tomemos $X=\bigl\lfloor\tfrac13\sqrt{m\log m}\bigr\rfloor$. Para $m$ grande se tiene
+$\log X\ge\tfrac12\log m-\log 3-1$, y un cálculo corto da $3X^2/\log X\le m$. Además
+$\abs{A_X}\ge(2X+1)/\log(2X+1)-2\ge X/\log X\ge\tfrac12\sqrt{m/\log m}$ para $m$
+grande, porque $X/\log X\sim\tfrac23\sqrt{m/\log m}$. Por tanto
+$\log q_A(m)\ge\abs{A_X}\log2\ge\tfrac{\log2}{2}\sqrt{m/\log m}$. La segunda
+afirmación se sigue de la Proposición~\ref{prop:lower}.
+\end{proof}
+
 \begin{remark}[Órdenes de magnitud]\label{rem:fine}
-Las demostraciones anteriores son deliberadamente elementales para facilitar la
-formalización; con herramientas clásicas de particiones se obtiene más.
 \begin{enumerate}[label=\textup{(\roman*)}]
 \item Por la Proposición~\ref{prop:partbound}, $\abs{\SC(n)}\le P(n)\le n^2p(n)$, y la
-  fórmula de Hardy--Ramanujan $\log p(n)\sim\pi\sqrt{2n/3}$ da
+  fórmula de Hardy--Ramanujan~\cite{HardyRamanujan} $\log p(n)\sim\pi\sqrt{2n/3}$ da
   $\log\abs{\SC(n)}\le\bigl(\pi\sqrt{2/3}+o(1)\bigr)\sqrt n\approx2.565\sqrt n$.
-\item El conjunto $A$ de la Proposición~\ref{prop:lower} tiene densidad
-  $\asymp1/\log x$, y para particiones en conjuntos de ese tipo (como los primos) es
-  clásico que $\log q_A(m)\asymp\sqrt{m/\log m}$. Así,
-  $\log\abs{\SC(n)}\gg\sqrt{n/\log n}$.
-\item El método de la Proposición~\ref{prop:lower} no puede dar más: si cada tamaño de
-  parte $m$ de un conjunto $B$ tiene un primo ``propio'' que no divide a los factores de
-  los tamaños menores de $B$, esos primos son distintos y no superan $2m+1$, luego
-  $\abs{B\cap[1,K]}\le\pi(2K+1)=O(K/\log K)$. Romper la barrera
-  $\sqrt{n/\log n}$ requiere controlar las colisiones sin inyectividad total.
+\item Junto con la Proposición~\ref{prop:qA}, esto da
+  $\sqrt{n/\log n}\ll\log\abs{\SC(n)}\ll\sqrt n$.
+\item \emph{Heurística.} El método de la Proposición~\ref{prop:lower} no parece poder
+  superar $\sqrt{n/\log n}$. Si cada tamaño de parte $m$ de un conjunto $B$ tiene un
+  primo ``propio'' que no divide a los factores de los tamaños menores de $B$, esos
+  primos son distintos y no superan $2m+1$, luego
+  $\abs{B\cap[1,K]}\le\pi(2K+1)=O(K/\log K)$. Esto no es un teorema sobre todos los
+  argumentos posibles; solo explica por qué parece necesaria otra idea, que controle
+  las colisiones sin inyectividad total.
 \end{enumerate}
-Las afirmaciones asintóticas (i) y (ii) no están formalizadas; la
-Proposición~\ref{prop:partbound} sí lo está por completo.
+La Proposición~\ref{prop:qA} y el punto~(i) están probados en papel y no están
+formalizados; la Proposición~\ref{prop:partbound} sí lo está por completo.
 \end{remark}
 
 \section{Evidencia numérica}
 
-Calculamos $\abs{\SC(n)}$ directamente a partir del Teorema~\ref{thm:hull}, con
-aritmética entera exacta, hasta $n=53$. Los valores para $n\le15$ coinciden con la
-sucesión~\eqref{eq:seq} del libro. La Tabla~\ref{tab:data} compara $\abs{\SC(n)}$
+Calculamos $\abs{\SCrec(n)}$ directamente a partir de la Definición~\ref{def:rec}, con
+aritmética entera exacta, hasta $n=53$; por el Teorema~\ref{thm:geom}, estos son los
+valores de $\abs{\SC(n)}$. Los valores para $n\le15$ coinciden con la
+sucesión~\eqref{eq:seq} del libro, y los de $n\le39$ con OEIS A156209 (ambos calculados
+también con la recursión). La Tabla~\ref{tab:data} compara $\abs{\SC(n)}$
 con la cota superior $P(n)$ de la Proposición~\ref{prop:partbound} y la cota inferior
 $q_A(n-1)$. También verificamos numéricamente el Lema~\ref{lem:reduction} para
 $n\le40$.
@@ -425,13 +588,17 @@ se mantiene por debajo de $\pi\sqrt{2/3}\approx2.565$.
 
 \section{Formalización en Lean}\label{sec:lean}
 
-Todos los enunciados del Teorema~\ref{thm:main}, junto con los
-Lemas~\ref{lem:structure}, \ref{lem:reduction}, \ref{lem:val} y~\ref{lem:inj} y las
+\textbf{Alcance.} La formalización en Lean trata del conjunto $\SCrec(n)$ definido por
+la recursión, que en el código se llama \texttt{SC n} y se define literalmente según la
+Definición~\ref{def:rec}. No formaliza los vértices planos plegables, $C(\alpha)$, el
+Hecho~\ref{fact:hull} ni el Teorema~\ref{thm:geom}; estos se prueban en papel.
+
+Para $\SCrec(n)$, todos los enunciados del Teorema~\ref{thm:main} están verificados en
+Lean~4 (v4.36.0) con Mathlib~\cite{mathlib}. También lo están los
+Lemas~\ref{lem:structure}, \ref{lem:reduction}, \ref{lem:val} y~\ref{lem:inj}, y las
 Proposiciones~\ref{prop:upper}, \ref{prop:partbound} (incluida la mejora estricta
-$\abs{\SC(n)}<(n+1)2^{n-2}$ de la cota de Chang y Hull para $n\ge3$)
-y~\ref{prop:lower}, están verificados en Lean~4
-(v4.36.0) con Mathlib~\cite{mathlib}. El conjunto $\SC(n)$ se define en Lean siguiendo
-literalmente el Teorema~\ref{thm:hull}. El enunciado final es:
+$\abs{\SCrec(n)}<(n+1)2^{n-2}$ para $n\ge3$) y~\ref{prop:lower}. El enunciado final
+es:
 
 \begin{lstlisting}
 theorem SC_growth :
@@ -469,24 +636,47 @@ Teorema~\ref{thm:main} & \texttt{SC\_growth} & \texttt{Main.lean}\\
 \end{tabular}
 \end{center}
 
-\noindent El código está disponible en el repositorio del proyecto.
+\noindent El código está disponible en\\
+\url{https://github.com/RSalinius/origametry-sc-growth}.
+
+\medskip
+\noindent\textbf{Estado de cada resultado.}
+\begin{center}
+\small
+\begin{tabular}{p{0.58\textwidth}p{0.34\textwidth}}
+\toprule
+Resultado & Estado\\
+\midrule
+Teorema~\ref{thm:main} para $\SCrec(n)$; Props.~\ref{prop:partbound},
+  \ref{prop:upper}, \ref{prop:lower} & Lean\\
+Teorema~\ref{thm:geom} ($\SC(n)=\SCrec(n)$), y por tanto el Teorema~\ref{thm:main}
+  para $\SC(n)$ & papel, suponiendo el Hecho~\ref{fact:hull}\\
+Hecho~\ref{fact:hull} & publicado (Hull)\\
+Proposición~\ref{prop:qA}; Observación~\ref{rem:fine}(i) & papel (resultados
+  clásicos)\\
+Observación~\ref{rem:fine}(iii) & heurística\\
+Tabla~\ref{tab:data}; conjetura $\log\abs{\SC(n)}\sim c\sqrt n$ & numérico\\
+\bottomrule
+\end{tabular}
+\end{center}
 
 \section{Preguntas abiertas}
 
 \begin{enumerate}[label=\textup{(\arabic*)}]
-\item Sabemos que $\sqrt{n/\log n}\ll\log\abs{\SC(n)}\le(2.565+o(1))\sqrt n$.
-  Conjeturamos que $\log\abs{\SC(n)}\sim c\sqrt n$ para alguna constante
-  $0<c\le\pi\sqrt{2/3}$; los datos dan $\log\abs{\SC(n)}/\sqrt n\approx2.05$ en $n=53$.
-  Por el Lema~\ref{lem:reduction}, la pregunta se reduce a las relaciones
-  multiplicativas entre las potencias de~$2$, los términos $t_j$ y los números
-  $\binom{2m+1}{m}$; por la Observación~\ref{rem:fine}(iii), una cota inferior de
-  orden $\exp(c\sqrt n)$ exige un argumento que no sea de primos propios.
-\item Formalizar la conexión entre $C(\alpha)$ y la recurrencia de
-  Hull~\cite[Thm.~5.28 y 5.30]{HullBook}, de modo que la formalización hable
-  directamente de vértices planos plegables y no de la recurrencia.
+\item Sabemos que $\sqrt{n/\log n}\ll\log\abs{\SC(n)}\le(2.565+o(1))\sqrt n$. ¿Es
+  $\log\abs{\SC(n)}\asymp\sqrt n$? Cabe suponer que $\log\abs{\SC(n)}\sim c\sqrt n$
+  para algún $0<c\le\pi\sqrt{2/3}$, pero la evidencia numérica es débil:
+  $\log\abs{\SC(n)}/\sqrt n\approx2.05$ en $n=53$, y sigue creciendo. Por el
+  Lema~\ref{lem:reduction}, la pregunta trata de las relaciones multiplicativas entre
+  las potencias de~$2$, los términos $t_j$ y los números $\binom{2m+1}{m}$. Por la
+  heurística de la Observación~\ref{rem:fine}(iii), una cota inferior de orden
+  $\exp(c\sqrt n)$ parece requerir un argumento que no se base en primos propios.
+\item Formalizar los vértices planos plegables, $C(\alpha)$ y el Hecho~\ref{fact:hull}
+  (Teoremas~5.26 y~5.28 de Hull), junto con el Teorema~\ref{thm:geom}, de modo que el
+  enunciado en Lean hable directamente de origami y no de la recursión.
 \end{enumerate}
 
-\begin{thebibliography}{9}
+\begin{thebibliography}{99}
 
 \bibitem{HullBook}
 T.~C. Hull, \emph{Origametry: Mathematical Methods in Paper Folding},
@@ -503,6 +693,14 @@ E.~Chang y T.~C. Hull, The flat vertex fold sequences, manuscrito (2011),
 \bibitem{OEIS}
 OEIS Foundation Inc., The On-Line Encyclopedia of Integer Sequences, sucesión
 A156209, \url{https://oeis.org/A156209}.
+
+\bibitem{HardyRamanujan}
+G.~H. Hardy y S.~Ramanujan, Asymptotic formulae in combinatory analysis,
+\emph{Proc. London Math. Soc. (2)} \textbf{17} (1918), 75--115.
+
+\bibitem{RosserSchoenfeld}
+J.~B. Rosser y L.~Schoenfeld, Approximate formulas for some functions of prime
+numbers, \emph{Illinois J. Math.} \textbf{6} (1962), 64--94.
 
 \bibitem{EGRS1975}
 P.~Erdős, R.~L. Graham, I.~Z. Ruzsa y E.~G. Straus, On the prime factors of
